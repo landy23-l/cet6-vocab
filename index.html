@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1d4ed8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="六级词卡" />
+  <title>CET-6 速刷词卡 · 核心词库与同义替换</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 单行紧凑顶栏 -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-title">CET-6 速刷词卡</span>
+        </div>
+
+        <!-- 主模块切换：单词卡片 / 同义替换 -->
+        <nav class="module-switcher" role="tablist" aria-label="切换学习模块" id="moduleSwitcher">
+          <button type="button" class="module-tab" role="tab" data-module="vocab" aria-selected="true">
+            <span>单词速刷</span>
+            <span class="tab-count" id="moduleCountVocab">0</span>
+          </button>
+          <button type="button" class="module-tab" role="tab" data-module="synonyms" aria-selected="false">
+            <span>同义替换</span>
+            <span class="tab-count" id="moduleCountSyn">0</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" class="icon-text-btn sync-trigger-btn" id="btnOpenSync" aria-label="打开云端同步与手机连接">
+            <span class="sync-indicator is-unlinked" id="syncDot" aria-hidden="true"></span>
+            <span id="syncBtnLabel">云端同步</span>
+          </button>
+          <button type="button" class="icon-text-btn" id="btnOpenList" aria-label="打开词表总览">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
+            </svg>
+            <span>词表总览</span>
+          </button>
+          <button type="button" class="icon-text-btn" id="btnOpenSettings" aria-label="打开学习设置">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>设置</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 模块一：单词速刷工作台 ==================== -->
+    <main class="workspace" id="vocabWorkspace">
+      <!-- 词库批次分段选择器 -->
+      <nav class="deck-switcher" role="tablist" aria-label="选择词库批次" id="deckSwitcher">
+        <button type="button" class="deck-tab" role="tab" data-deck="ultra" aria-selected="true">
+          <span>超高频</span>
+          <span class="tab-count" id="count-ultra">0</span>
+        </button>
+        <button type="button" class="deck-tab" role="tab" data-deck="high" aria-selected="false">
+          <span>高频</span>
+          <span class="tab-count" id="count-high">0</span>
+        </button>
+        <button type="button" class="deck-tab" role="tab" data-deck="mid" aria-selected="false">
+          <span>中频</span>
+          <span class="tab-count" id="count-mid">0</span>
+        </button>
+        <button type="button" class="deck-tab" role="tab" data-deck="extra" aria-selected="false">
+          <span>精讲拓展</span>
+          <span class="tab-count" id="count-extra">0</span>
+        </button>
+        <button type="button" class="deck-tab" role="tab" data-deck="all" aria-selected="false">
+          <span>全部合集</span>
+          <span class="tab-count" id="count-all">0</span>
+        </button>
+      </nav>
+
+      <!-- 覆盖进度与记忆状态条 -->
+      <section class="progress-strip" aria-label="当前词库进度">
+        <div class="progress-summary">
+          <div class="progress-main-stat">
+            <span class="progress-deck-name" id="deckTitle">超高频核心词</span>
+            <span class="progress-divider" aria-hidden="true">·</span>
+            <span class="progress-coverage" id="coverageText">已覆盖 0 / 0 词（0%）</span>
+          </div>
+          <div class="progress-breakdown">
+            <span class="stat-item stat-know">知道 <strong id="statKnow">0</strong></span>
+            <span class="stat-item stat-fuzzy">模糊 <strong id="statFuzzy">0</strong></span>
+            <span class="stat-item stat-forgot">忘记 <strong id="statForgot">0</strong></span>
+            <span class="stat-item stat-unseen">未刷 <strong id="statUnseen">0</strong></span>
+          </div>
+        </div>
+        <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarTrack">
+          <div class="progress-bar-know" id="barKnow"></div>
+          <div class="progress-bar-fuzzy" id="barFuzzy"></div>
+          <div class="progress-bar-forgot" id="barForgot"></div>
+        </div>
+      </section>
+
+      <!-- 核心单词卡片 -->
+      <section class="card-stage" aria-live="polite">
+        <article class="word-card" id="wordCard" tabindex="0" role="button" aria-label="点击显示中文释义">
+          <div class="card-meta-row">
+            <div class="card-meta-left" id="cardMetaLeft">超高频 · 真题 10 次 · 新词首刷</div>
+            <div class="card-meta-right">
+              <button type="button" class="card-tool-btn" id="btnUndo" title="撤销上一次选择 (Z)" disabled>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 14 4 9 9 4"></polyline>
+                  <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                </svg>
+                <span>撤销</span>
+              </button>
+              <button type="button" class="card-tool-btn" id="btnSpeak" title="朗读发音 (S)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <span>发音</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-front">
+            <h1 class="word-display" id="wordDisplay">loading...</h1>
+            <p class="word-variant" id="wordVariant" hidden></p>
+            <p class="reveal-hint" id="revealHint">点击卡片任意位置或按空格键，查看中文释义</p>
+          </div>
+
+          <!-- 点击后浮现的释义与真题备注区域 -->
+          <div class="card-answer" id="cardAnswer" hidden>
+            <div class="answer-divider" aria-hidden="true"></div>
+            <div class="meaning-block">
+              <p class="word-phonetic" id="wordPhonetic" hidden></p>
+              <div class="meaning-text" id="meaningDisplay"></div>
+            </div>
+            <div class="note-section" id="noteSection" hidden>
+              <button type="button" class="note-toggle" id="btnToggleNote" aria-expanded="true">
+                <span id="noteToggleLabel">真题考点与助记</span>
+                <svg class="note-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              <div class="note-content" id="noteContent"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 释义浮现后下方出现的三个记忆反馈按钮 -->
+        <div class="rating-dock" id="ratingDock" aria-hidden="true">
+          <button type="button" class="rate-btn rate-know" data-rating="know" id="btnKnow">
+            <span class="rate-main">知道</span>
+            <span class="rate-sub">降低出现频率 · 快捷键 1</span>
+          </button>
+          <button type="button" class="rate-btn rate-fuzzy" data-rating="fuzzy" id="btnFuzzy">
+            <span class="rate-main">模糊</span>
+            <span class="rate-sub">稍后适度重现 · 快捷键 2</span>
+          </button>
+          <button type="button" class="rate-btn rate-forgot" data-rating="forgot" id="btnForgot">
+            <span class="rate-main">忘记</span>
+            <span class="rate-sub">高频强化记忆 · 快捷键 3</span>
+          </button>
+        </div>
+      </section>
+
+      <footer class="session-footer">
+        <div class="session-info" id="sessionInfo">本次已刷 0 词 · 进度自动保存至本地浏览器</div>
+        <div class="shortcut-info">快捷键：空格 翻面 · 1 知道 · 2 模糊 · 3 忘记 · S 发音 · Z 撤销</div>
+      </footer>
+    </main>
+
+    <!-- ==================== 模块二：同义替换记忆工作台 ==================== -->
+    <main class="workspace workspace-wide" id="synWorkspace" hidden>
+      <!-- 顶部控制条：分类筛选 + 学习模式（闪卡速记 / 遮罩自测表） -->
+      <section class="syn-toolbar" aria-label="同义替换筛选与视图">
+        <div class="syn-toolbar-left">
+          <label class="inline-field">
+            <span class="inline-field-label">分类</span>
+            <select class="control-select" id="synCatSelect">
+              <option value="all">全部同义替换</option>
+              <option value="adj">形容词高分替换</option>
+              <option value="logic">逻辑连接与副词</option>
+              <option value="core">高频实词替换</option>
+              <option value="verb">核心动词与短语</option>
+              <option value="writing">写作高频句型</option>
+              <option value="reading">阅读高频同义对</option>
+            </select>
+          </label>
+
+          <label class="inline-field" id="synDirWrap">
+            <span class="inline-field-label">抽测方向</span>
+            <select class="control-select" id="synDirectionSelect">
+              <option value="zh2en">看中文/基础词 → 想高阶替换</option>
+              <option value="en2zh">看高阶替换词 → 想中文含义</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="subview-switcher" role="tablist" aria-label="同义替换视图切换" id="synViewSwitcher">
+          <button type="button" class="subview-tab" role="tab" data-view="flashcard" aria-selected="true">闪卡速记</button>
+          <button type="button" class="subview-tab" role="tab" data-view="table" aria-selected="false">遮罩自测表</button>
+        </div>
+      </section>
+
+      <!-- 同义替换覆盖进度条 -->
+      <section class="progress-strip" aria-label="同义替换记忆进度">
+        <div class="progress-summary">
+          <div class="progress-main-stat">
+            <span class="progress-deck-name" id="synCatTitle">全部同义替换</span>
+            <span class="progress-divider" aria-hidden="true">·</span>
+            <span class="progress-coverage" id="synCoverageText">已覆盖 0 / 0 组（0%）</span>
+          </div>
+          <div class="progress-breakdown">
+            <span class="stat-item stat-know">知道 <strong id="synStatKnow">0</strong></span>
+            <span class="stat-item stat-fuzzy">模糊 <strong id="synStatFuzzy">0</strong></span>
+            <span class="stat-item stat-forgot">忘记 <strong id="synStatForgot">0</strong></span>
+            <span class="stat-item stat-unseen">未刷 <strong id="synStatUnseen">0</strong></span>
+          </div>
+        </div>
+        <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="synProgressBarTrack">
+          <div class="progress-bar-know" id="synBarKnow"></div>
+          <div class="progress-bar-fuzzy" id="synBarFuzzy"></div>
+          <div class="progress-bar-forgot" id="synBarForgot"></div>
+        </div>
+      </section>
+
+      <!-- 视图 A：同义替换闪卡速记 -->
+      <section class="card-stage syn-card-stage" id="synFlashcardView" aria-live="polite">
+        <article class="word-card syn-card" id="synCard" tabindex="0" role="button" aria-label="点击查看全部同义替换表达">
+          <div class="card-meta-row">
+            <div class="card-meta-left" id="synCardMeta">形容词高分替换 · 共 4 个表达 · 新组首刷</div>
+            <div class="card-meta-right">
+              <button type="button" class="card-tool-btn" id="btnSynUndo" title="撤销上一次选择 (Z)" disabled>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 14 4 9 9 4"></polyline>
+                  <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                </svg>
+                <span>撤销</span>
+              </button>
+              <button type="button" class="card-tool-btn" id="btnSynSpeakBase" title="朗读参考词 (S)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <span>朗读</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-front">
+            <h1 class="word-display syn-prompt-display" id="synPromptDisplay">loading...</h1>
+            <p class="word-variant" id="synBaseHint"></p>
+            <p class="reveal-hint" id="synRevealHint">先在脑中回想替换表达，点击卡片或按空格查看全部答案</p>
+          </div>
+
+          <div class="card-answer" id="synCardAnswer" hidden>
+            <div class="answer-divider" aria-hidden="true"></div>
+            <p class="syn-answer-caption" id="synAnswerCaption">点击任意英文表达可单独朗读发音</p>
+            <div class="syn-expr-grid" id="synExprGrid"></div>
+          </div>
+        </article>
+
+        <div class="rating-dock" id="synRatingDock" aria-hidden="true">
+          <button type="button" class="rate-btn rate-know" id="btnSynKnow">
+            <span class="rate-main">知道</span>
+            <span class="rate-sub">降低出现频率 · 快捷键 1</span>
+          </button>
+          <button type="button" class="rate-btn rate-fuzzy" id="btnSynFuzzy">
+            <span class="rate-main">模糊</span>
+            <span class="rate-sub">稍后适度重现 · 快捷键 2</span>
+          </button>
+          <button type="button" class="rate-btn rate-forgot" id="btnSynForgot">
+            <span class="rate-main">忘记</span>
+            <span class="rate-sub">高频强化记忆 · 快捷键 3</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 视图 B：遮罩自测总览表 -->
+      <section class="syn-table-view" id="synTableView" hidden>
+        <div class="syn-table-controls">
+          <input type="search" class="search-input" id="synTableSearch" placeholder="搜索中文含义或任意英文替换表达..." autocomplete="off" />
+          <label class="mask-switch-label">
+            <input type="checkbox" class="toggle-switch" id="optSynMask" checked />
+            <span>遮住英文自测（点行揭晓）</span>
+          </label>
+          <button type="button" class="secondary-btn compact-btn" id="btnToggleAllMask">全部揭晓</button>
+        </div>
+        <div class="syn-table-meta" id="synTableMeta">共 0 组同义替换</div>
+        <div class="syn-table-list" id="synTableList" role="list"></div>
+      </section>
+
+      <footer class="session-footer">
+        <div class="session-info" id="synSessionInfo">同义替换本次已刷 0 组 · 进度自动保存至本地浏览器</div>
+        <div class="shortcut-info">快捷键：空格 翻面 · 1 知道 · 2 模糊 · 3 忘记 · Z 撤销</div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 词表总览抽屉 -->
+  <div class="drawer-backdrop" id="listBackdrop" hidden></div>
+  <aside class="drawer" id="listDrawer" role="dialog" aria-modal="true" aria-labelledby="listDrawerTitle" hidden>
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title" id="listDrawerTitle">词表总览</h2>
+        <p class="drawer-subtitle">查看记忆状态或点击任意单词立即练习</p>
+      </div>
+      <button type="button" class="drawer-close" id="btnCloseList" aria-label="关闭词表总览">关闭</button>
+    </div>
+
+    <div class="drawer-controls">
+      <input type="search" class="search-input" id="vocabSearch" placeholder="搜索英文单词、中文含义或例句备注..." autocomplete="off" />
+      <div class="filter-segment" role="tablist" aria-label="按记忆状态筛选" id="statusFilter">
+        <button type="button" class="filter-tab" data-filter="all" aria-selected="true">全部</button>
+        <button type="button" class="filter-tab" data-filter="unseen" aria-selected="false">未刷</button>
+        <button type="button" class="filter-tab" data-filter="forgot" aria-selected="false">忘记</button>
+        <button type="button" class="filter-tab" data-filter="fuzzy" aria-selected="false">模糊</button>
+        <button type="button" class="filter-tab" data-filter="know" aria-selected="false">知道</button>
+      </div>
+    </div>
+
+    <div class="vocab-list-meta" id="vocabListMeta">共 0 个词条</div>
+    <div class="vocab-list" id="vocabList" role="list"></div>
+  </aside>
+
+  <!-- 设置与备份抽屉 -->
+  <div class="drawer-backdrop" id="settingsBackdrop" hidden></div>
+  <aside class="drawer drawer-narrow" id="settingsDrawer" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title" id="settingsTitle">学习设置与进度管理</h2>
+        <p class="drawer-subtitle">调整刷词体验，随时备份或重置进度</p>
+      </div>
+      <button type="button" class="drawer-close" id="btnCloseSettings" aria-label="关闭设置">关闭</button>
+    </div>
+
+    <div class="settings-body">
+      <div class="setting-group">
+        <label class="setting-row">
+          <span class="setting-label">
+            <strong>默认展开真题备注与辨析</strong>
+            <span>点击显示中文释义时，同步展开例句、词根、搭配与辨析</span>
+          </span>
+          <input type="checkbox" class="toggle-switch" id="optAutoExpandNote" checked />
+        </label>
+
+        <label class="setting-row">
+          <span class="setting-label">
+            <strong>出词时自动朗读</strong>
+            <span>切换到新单词卡片时，自动播报英文发音</span>
+          </span>
+          <input type="checkbox" class="toggle-switch" id="optAutoSpeak" />
+        </label>
+
+        <div class="setting-row">
+          <span class="setting-label">
+            <strong>发音口音</strong>
+            <span>调用浏览器内置英语语音引擎</span>
+          </span>
+          <select class="setting-select" id="optAccent">
+            <option value="en-US">美式英语 (US)</option>
+            <option value="en-GB">英式英语 (UK)</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <span class="setting-label">
+            <strong>界面配色</strong>
+            <span>支持清透纸墨与夜间深色护眼模式</span>
+          </span>
+          <select class="setting-select" id="optTheme">
+            <option value="light">清透纸墨</option>
+            <option value="dark">深蓝夜读</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <div class="setting-group">
+        <h3 class="setting-group-title">调度策略说明</h3>
+        <p class="setting-explain">
+          单词速刷与同义替换均采用动态权重与冷却步数机制：选「知道」后出现概率逐次递减且拉长冷却间隔；选「模糊」适度重现；选「忘记」提高重现权重但至少间隔 3 个其他词条才重现，避免连续死循环。系统同时为未刷过的新内容保留保底推进名额，随着进程确保当前分类的每一条都能完整覆盖。
+        </p>
+      </div>
+
+      <div class="setting-divider"></div>
+
+      <div class="setting-group">
+        <h3 class="setting-group-title">进度备份与重置</h3>
+        <div class="setting-actions">
+          <button type="button" class="secondary-btn" id="btnExportProgress">导出全部学习进度 (JSON)</button>
+          <label class="secondary-btn file-btn">
+            <span>导入进度备份</span>
+            <input type="file" id="inputImportProgress" accept="application/json" hidden />
+          </label>
+          <button type="button" class="danger-btn" id="btnResetDeck">重置当前词库 / 同义替换进度</button>
+          <button type="button" class="danger-btn" id="btnResetAll">清空全部模块学习进度</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 云端同步与手机连接抽屉 -->
+  <div class="drawer-backdrop" id="syncBackdrop" hidden></div>
+  <aside class="drawer drawer-narrow" id="syncDrawer" role="dialog" aria-modal="true" aria-labelledby="syncDrawerTitle" hidden>
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title" id="syncDrawerTitle">云端同步与手机连接</h2>
+        <p class="drawer-subtitle">通过 GitHub 私人 Gist 实现电脑与手机实时双向共享</p>
+      </div>
+      <button type="button" class="drawer-close" id="btnCloseSync" aria-label="关闭云端同步">关闭</button>
+    </div>
+
+    <div class="settings-body">
+      <!-- 未连接配置表单 -->
+      <div class="sync-panel" id="syncSetupPanel">
+        <div class="setting-group">
+          <h3 class="setting-group-title">30 秒开启跨端实时同步</h3>
+          <ol class="sync-steps">
+            <li>
+              <a class="inline-link" href="https://github.com/settings/tokens/new?scopes=gist&description=CET6-Vocab-Sync" target="_blank" rel="noopener noreferrer">点此打开 GitHub 生成同步令牌 (Token)</a>（已自动仅勾选最小权限 <code>gist</code>，滑到底部点绿色 Generate token）。
+            </li>
+            <li>将生成的 Token 粘贴到下方并点击连接，系统会自动创建一个仅你本人可见的私密存档。</li>
+            <li>连接成功后，直接用手机扫描下方二维码即可秒连，两端进度自动无损合并。</li>
+          </ol>
+
+          <label class="form-field">
+            <span class="form-label">GitHub Token（仅需 gist 权限）</span>
+            <input type="password" class="search-input" id="inputSyncToken" placeholder="粘贴 ghp_... 开头的 Token" autocomplete="off" />
+          </label>
+
+          <label class="form-field">
+            <span class="form-label">已有 Gist ID（可选，首次使用请留空自动创建）</span>
+            <input type="text" class="search-input" id="inputSyncGistId" placeholder="留空将自动查找或新建私密存档" autocomplete="off" />
+          </label>
+
+          <p class="sync-error-msg" id="syncSetupError" hidden></p>
+
+          <button type="button" class="primary-btn" id="btnConnectSync">连接并开启实时同步</button>
+        </div>
+      </div>
+
+      <!-- 已连接状态与手机扫码区 -->
+      <div class="sync-panel" id="syncConnectedPanel" hidden>
+        <div class="setting-group">
+          <div class="sync-status-summary">
+            <div class="sync-status-line">
+              <span class="sync-indicator is-synced" id="syncPanelDot" aria-hidden="true"></span>
+              <strong id="syncPanelStatusText">已连接并同步</strong>
+            </div>
+            <p class="sync-meta-line" id="syncLastTimeText">上次同步：刚刚</p>
+            <p class="sync-meta-line" id="syncGistIdText">私密存档 ID：-</p>
+          </div>
+
+          <div class="sync-btn-row">
+            <button type="button" class="primary-btn" id="btnSyncNow">立即同步</button>
+            <button type="button" class="danger-btn" id="btnDisconnectSync">断开连接</button>
+          </div>
+        </div>
+
+        <div class="setting-divider"></div>
+
+        <div class="setting-group">
+          <h3 class="setting-group-title">手机扫码一键同步</h3>
+          <p class="setting-explain" id="syncQrDesc">
+            用手机相机或微信扫描下方二维码打开网页，会自动绑定同一个云端存档并同步全部进度（绑定信息仅存于 URL 锚点并在打开后立即清除，不经过任何服务器）。
+          </p>
+          <div class="qr-box" id="syncQrBox">
+            <canvas id="syncQrCanvas" width="220" height="220" aria-label="手机绑定二维码"></canvas>
+          </div>
+          <p class="sync-local-hint" id="syncLocalHint" hidden>
+            当前为电脑本地文件打开，部署到 GitHub Pages 后在此处扫码即可让手机免输 Token 一键直连。
+          </p>
+          <button type="button" class="secondary-btn" id="btnCopyPairingLink">复制手机一键绑定链接</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./vocab-data.js"></script>
+  <script src="./synonyms-data.js"></script>
+  <script src="./qrcode.js"></script>
+  <script src="./sync.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
