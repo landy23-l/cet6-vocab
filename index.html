@@ -23,7 +23,7 @@
           <span class="brand-title">CET-6 速刷词卡</span>
         </div>
 
-        <!-- 主模块切换：单词卡片 / 同义替换 -->
+        <!-- 主模块切换：单词速刷 / 同义替换 / 考前预测 / 翻译必写 -->
         <nav class="module-switcher" role="tablist" aria-label="切换学习模块" id="moduleSwitcher">
           <button type="button" class="module-tab" role="tab" data-module="vocab" aria-selected="true">
             <span>单词速刷</span>
@@ -32,6 +32,14 @@
           <button type="button" class="module-tab" role="tab" data-module="synonyms" aria-selected="false">
             <span>同义替换</span>
             <span class="tab-count" id="moduleCountSyn">0</span>
+          </button>
+          <button type="button" class="module-tab" role="tab" data-module="predictions" aria-selected="false">
+            <span>考前预测</span>
+            <span class="tab-count" id="moduleCountPred">0</span>
+          </button>
+          <button type="button" class="module-tab" role="tab" data-module="translation" aria-selected="false">
+            <span>翻译必写</span>
+            <span class="tab-count" id="moduleCountTrans">0</span>
           </button>
         </nav>
 
@@ -190,7 +198,9 @@
           <label class="inline-field">
             <span class="inline-field-label">分类</span>
             <select class="control-select" id="synCatSelect">
-              <option value="all">全部同义替换</option>
+              <option value="all">全部同义替换（Top 20 优先）</option>
+              <option value="top20">考前必背 Top 20（最高优先）</option>
+              <option value="exam60">考前高频 21–80 组</option>
               <option value="adj">形容词高分替换</option>
               <option value="logic">逻辑连接与副词</option>
               <option value="core">高频实词替换</option>
@@ -241,8 +251,9 @@
       <section class="card-stage syn-card-stage" id="synFlashcardView" aria-live="polite">
         <article class="word-card syn-card" id="synCard" tabindex="0" role="button" aria-label="点击查看全部同义替换表达">
           <div class="card-meta-row">
-            <div class="card-meta-left" id="synCardMeta">形容词高分替换 · 共 4 个表达 · 新组首刷</div>
+            <div class="card-meta-left" id="synCardMeta">考前必背 Top 20 · 共 8 个表达 · 新组首刷</div>
             <div class="card-meta-right">
+              <span class="scope-flag is-priority" id="synPriorityFlag" hidden>最高优先</span>
               <button type="button" class="card-tool-btn" id="btnSynUndo" title="撤销上一次选择 (Z)" disabled>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="9 14 4 9 9 4"></polyline>
@@ -307,6 +318,275 @@
       <footer class="session-footer">
         <div class="session-info" id="synSessionInfo">同义替换本次已刷 0 组 · 进度自动保存至本地浏览器</div>
         <div class="shortcut-info">快捷键：空格 翻面 · 1 知道 · 2 模糊 · 3 忘记 · Z 撤销</div>
+      </footer>
+    </main>
+
+    <!-- ==================== 模块三：考前预测工作台 ==================== -->
+    <main class="workspace workspace-wide" id="predWorkspace" hidden>
+      <section class="syn-toolbar" aria-label="考前预测筛选与视图">
+        <div class="syn-toolbar-left">
+          <label class="inline-field">
+            <span class="inline-field-label">主题</span>
+            <select class="control-select" id="predCatSelect">
+              <option value="all">全部预测主题</option>
+              <option value="politics">时政核心高频</option>
+              <option value="livelihood">国家发展与社会民生</option>
+              <option value="ai_tech">人工智能与现代科技</option>
+              <option value="culture">中国传统文化与文化传承</option>
+              <option value="campus">校园生活与现代教育</option>
+              <option value="mental">心理健康与个人成长</option>
+              <option value="career">社会生活与职场发展</option>
+              <option value="economy">经济发展与消费观念</option>
+              <option value="green">环境保护与绿色发展</option>
+              <option value="health">医疗卫生与健康生活</option>
+              <option value="digital">互联网与数字生活</option>
+              <option value="academic">科研实验与作文题干</option>
+            </select>
+          </label>
+
+          <label class="inline-field">
+            <span class="inline-field-label">考点分级</span>
+            <select class="control-select" id="predScopeSelect">
+              <option value="all">全部词条</option>
+              <option value="trans">仅看翻译必写</option>
+              <option value="read">仅看阅读识意</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="subview-switcher" role="tablist" aria-label="考前预测视图切换" id="predViewSwitcher">
+          <button type="button" class="subview-tab" role="tab" data-view="flashcard" aria-selected="true">闪卡速记</button>
+          <button type="button" class="subview-tab" role="tab" data-view="table" aria-selected="false">分类总览表</button>
+        </div>
+      </section>
+
+      <section class="progress-strip" aria-label="考前预测进度">
+        <div class="progress-summary">
+          <div class="progress-main-stat">
+            <span class="progress-deck-name" id="predCatTitle">全部预测主题</span>
+            <span class="progress-divider" aria-hidden="true">·</span>
+            <span class="progress-coverage" id="predCoverageText">已覆盖 0 / 0 组（0%）</span>
+          </div>
+          <div class="progress-breakdown">
+            <span class="stat-item stat-know">知道 <strong id="predStatKnow">0</strong></span>
+            <span class="stat-item stat-fuzzy">模糊 <strong id="predStatFuzzy">0</strong></span>
+            <span class="stat-item stat-forgot">忘记 <strong id="predStatForgot">0</strong></span>
+            <span class="stat-item stat-unseen">未刷 <strong id="predStatUnseen">0</strong></span>
+          </div>
+        </div>
+        <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="predProgressBarTrack">
+          <div class="progress-bar-know" id="predBarKnow"></div>
+          <div class="progress-bar-fuzzy" id="predBarFuzzy"></div>
+          <div class="progress-bar-forgot" id="predBarForgot"></div>
+        </div>
+      </section>
+
+      <!-- 视图 A：考前预测闪卡（默认看英想中） -->
+      <section class="card-stage" id="predFlashcardView" aria-live="polite">
+        <article class="word-card" id="predCard" tabindex="0" role="button" aria-label="点击显示中文释义">
+          <div class="card-meta-row">
+            <div class="card-meta-left" id="predCardMeta">时政核心高频 · 新词首刷</div>
+            <div class="card-meta-right">
+              <span class="scope-flag" id="predCardFlag">翻译必写</span>
+              <button type="button" class="card-tool-btn" id="btnPredUndo" title="撤销上一次选择 (Z)" disabled>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 14 4 9 9 4"></polyline>
+                  <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                </svg>
+                <span>撤销</span>
+              </button>
+              <button type="button" class="card-tool-btn" id="btnPredSpeak" title="朗读发音 (S)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <span>朗读</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-front">
+            <h1 class="word-display syn-prompt-display" id="predEnDisplay">loading...</h1>
+            <p class="reveal-hint">看到英文先想中文意思，点击卡片或按空格查看释义</p>
+          </div>
+
+          <div class="card-answer" id="predCardAnswer" hidden>
+            <div class="answer-divider" aria-hidden="true"></div>
+            <div class="meaning-block">
+              <div class="meaning-text" id="predZhDisplay"></div>
+            </div>
+            <p class="pred-tip-text" id="predTipDisplay"></p>
+          </div>
+        </article>
+
+        <div class="rating-dock" id="predRatingDock" aria-hidden="true">
+          <button type="button" class="rate-btn rate-know" id="btnPredKnow">
+            <span class="rate-main">知道</span>
+            <span class="rate-sub">降低出现频率 · 快捷键 1</span>
+          </button>
+          <button type="button" class="rate-btn rate-fuzzy" id="btnPredFuzzy">
+            <span class="rate-main">模糊</span>
+            <span class="rate-sub">稍后适度重现 · 快捷键 2</span>
+          </button>
+          <button type="button" class="rate-btn rate-forgot" id="btnPredForgot">
+            <span class="rate-main">忘记</span>
+            <span class="rate-sub">高频强化记忆 · 快捷键 3</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 视图 B：考前预测分类总览表 -->
+      <section class="syn-table-view" id="predTableView" hidden>
+        <div class="syn-table-controls">
+          <input type="search" class="search-input" id="predTableSearch" placeholder="搜索预测英文词条或中文释义..." autocomplete="off" />
+          <label class="mask-switch-label">
+            <input type="checkbox" class="toggle-switch" id="optPredMask" />
+            <span>遮住中文自测（点行揭晓）</span>
+          </label>
+          <button type="button" class="secondary-btn compact-btn" id="btnTogglePredMask">全部遮住</button>
+        </div>
+        <div class="syn-table-meta" id="predTableMeta">共 0 组预测词条</div>
+        <div class="syn-table-list" id="predTableList" role="list"></div>
+      </section>
+
+      <footer class="session-footer">
+        <div class="session-info" id="predSessionInfo">考前预测本次已刷 0 组 · 进度自动保存并云端同步</div>
+        <div class="shortcut-info">快捷键：空格 翻面 · 1 知道 · 2 模糊 · 3 忘记 · S 朗读 · Z 撤销</div>
+      </footer>
+    </main>
+
+    <!-- ==================== 模块四：翻译必写专攻工作台 ==================== -->
+    <main class="workspace workspace-wide" id="transWorkspace" hidden>
+      <section class="syn-toolbar" aria-label="翻译必写筛选与视图">
+        <div class="syn-toolbar-left">
+          <label class="inline-field">
+            <span class="inline-field-label">主题</span>
+            <select class="control-select" id="transCatSelect">
+              <option value="all">全部翻译必写</option>
+              <option value="time_place">时间时态与方位</option>
+              <option value="action">万能动词与高频句型</option>
+              <option value="culture">传统文化与历史朝代</option>
+              <option value="politics">时政核心与治理</option>
+              <option value="livelihood">社会民生与交通生活</option>
+              <option value="economy">经济贸易与产业</option>
+              <option value="ai_tech">现代科技与航天</option>
+              <option value="green">生态环保与绿色发展</option>
+              <option value="geography">地理地貌与数量表达</option>
+              <option value="campus">现代教育与校园</option>
+              <option value="health">医疗卫生与身心健康</option>
+              <option value="digital">数字生活与新业态</option>
+              <option value="career">就业与职场发展</option>
+              <option value="mental">心理健康与个人成长</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="subview-switcher" role="tablist" aria-label="翻译必写视图切换" id="transViewSwitcher">
+          <button type="button" class="subview-tab" role="tab" data-view="flashcard" aria-selected="true">默写闪卡</button>
+          <button type="button" class="subview-tab" role="tab" data-view="table" aria-selected="false">默写清单表</button>
+        </div>
+      </section>
+
+      <section class="progress-strip" aria-label="翻译必写掌握进度">
+        <div class="progress-summary">
+          <div class="progress-main-stat">
+            <span class="progress-deck-name" id="transCatTitle">全部翻译必写</span>
+            <span class="progress-divider" aria-hidden="true">·</span>
+            <span class="progress-coverage" id="transCoverageText">已覆盖 0 / 0 组（0%）</span>
+          </div>
+          <div class="progress-breakdown">
+            <span class="stat-item stat-know">会写 <strong id="transStatKnow">0</strong></span>
+            <span class="stat-item stat-fuzzy">模糊 <strong id="transStatFuzzy">0</strong></span>
+            <span class="stat-item stat-forgot">不会 <strong id="transStatForgot">0</strong></span>
+            <span class="stat-item stat-unseen">未练 <strong id="transStatUnseen">0</strong></span>
+          </div>
+        </div>
+        <div class="progress-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="transProgressBarTrack">
+          <div class="progress-bar-know" id="transBarKnow"></div>
+          <div class="progress-bar-fuzzy" id="transBarFuzzy"></div>
+          <div class="progress-bar-forgot" id="transBarForgot"></div>
+        </div>
+      </section>
+
+      <!-- 视图 A：翻译必写默写闪卡（看中文写/想英文） -->
+      <section class="card-stage" id="transFlashcardView" aria-live="polite">
+        <article class="word-card" id="transCard" tabindex="0" role="button" aria-label="点击查看标准英文译法">
+          <div class="card-meta-row">
+            <div class="card-meta-left" id="transCardMeta">时政核心高频 · 翻译必写 · 新词首练</div>
+            <div class="card-meta-right">
+              <button type="button" class="card-tool-btn" id="btnTransUndo" title="撤销上一次选择 (Z)" disabled>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 14 4 9 9 4"></polyline>
+                  <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+                </svg>
+                <span>撤销</span>
+              </button>
+              <button type="button" class="card-tool-btn" id="btnTransSpeak" title="朗读标准译法 (S)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <span>朗读</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-front">
+            <h1 class="word-display syn-prompt-display" id="transZhDisplay">loading...</h1>
+
+            <!-- 可选英文默写框 -->
+            <div class="spell-box" id="transSpellBox">
+              <input type="text" class="spell-input" id="transSpellInput" placeholder="可选：敲英文按回车核对拼写，或直接点卡片看答案" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+              <button type="button" class="secondary-btn compact-btn" id="btnTransCheck">核对</button>
+            </div>
+
+            <p class="reveal-hint" id="transRevealHint">想好英文拼写后，点击卡片或按空格查看标准译法</p>
+          </div>
+
+          <div class="card-answer" id="transCardAnswer" hidden>
+            <div class="answer-divider" aria-hidden="true"></div>
+            <p class="spell-feedback" id="transSpellFeedback" hidden></p>
+            <p class="syn-answer-caption">标准英文译法（点击任意表达可单独朗读）</p>
+            <div class="syn-expr-grid" id="transExprGrid"></div>
+            <p class="pred-tip-text" id="transTipDisplay"></p>
+          </div>
+        </article>
+
+        <div class="rating-dock" id="transRatingDock" aria-hidden="true">
+          <button type="button" class="rate-btn rate-know" id="btnTransKnow">
+            <span class="rate-main">会写</span>
+            <span class="rate-sub">降低出现频率 · 快捷键 1</span>
+          </button>
+          <button type="button" class="rate-btn rate-fuzzy" id="btnTransFuzzy">
+            <span class="rate-main">模糊</span>
+            <span class="rate-sub">稍后适度重现 · 快捷键 2</span>
+          </button>
+          <button type="button" class="rate-btn rate-forgot" id="btnTransForgot">
+            <span class="rate-main">不会</span>
+            <span class="rate-sub">高频强化拼写 · 快捷键 3</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 视图 B：翻译必写遮罩清单表 -->
+      <section class="syn-table-view" id="transTableView" hidden>
+        <div class="syn-table-controls">
+          <input type="search" class="search-input" id="transTableSearch" placeholder="搜索中文考点或英文译法..." autocomplete="off" />
+          <label class="mask-switch-label">
+            <input type="checkbox" class="toggle-switch" id="optTransMask" checked />
+            <span>遮住英文自测（点行揭晓）</span>
+          </label>
+          <button type="button" class="secondary-btn compact-btn" id="btnToggleTransMask">全部揭晓</button>
+        </div>
+        <div class="syn-table-meta" id="transTableMeta">共 0 组翻译必写考点</div>
+        <div class="syn-table-list" id="transTableList" role="list"></div>
+      </section>
+
+      <footer class="session-footer">
+        <div class="session-info" id="transSessionInfo">翻译必写本次已练 0 组 · 进度自动保存并云端同步</div>
+        <div class="shortcut-info">快捷键：回车 核对拼写 · 空格 翻面 · 1 会写 · 2 模糊 · 3 不会 · Z 撤销</div>
       </footer>
     </main>
   </div>
@@ -497,6 +777,8 @@
 
   <script src="./vocab-data.js"></script>
   <script src="./synonyms-data.js"></script>
+  <script src="./predictions-data.js"></script>
+  <script src="./translation-data.js"></script>
   <script src="./qrcode.js"></script>
   <script src="./sync.js"></script>
   <script src="./app.js"></script>

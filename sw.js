@@ -1,4 +1,4 @@
-const CACHE_NAME = "cet6-vocab-cache-v2";
+const CACHE_NAME = "cet6-vocab-cache-v5";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,8 @@ const PRECACHE_ASSETS = [
   "./qrcode.js",
   "./vocab-data.js",
   "./synonyms-data.js",
+  "./predictions-data.js",
+  "./translation-data.js",
   "./manifest.webmanifest",
   "./icon.svg"
 ];

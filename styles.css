@@ -141,13 +141,13 @@ button {
 }
 
 .topbar-inner {
-  max-width: 1040px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: 12px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .brand {
@@ -190,7 +190,7 @@ button {
   appearance: none;
   border: none;
   background: transparent;
-  padding: 7px 14px;
+  padding: 7px 11px;
   border-radius: 9px;
   font-size: var(--text-body);
   font-weight: 500;
@@ -198,7 +198,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   white-space: nowrap;
   transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
 }
@@ -1375,6 +1375,89 @@ button {
   line-height: 1.6;
 }
 
+/* ===== 考前预测与翻译必写专用样式 ===== */
+.scope-flag {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.scope-flag.is-trans {
+  color: var(--accent);
+}
+
+.pred-tip-text {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+  font-size: var(--text-body);
+  line-height: 1.65;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.spell-box {
+  width: min(480px, 100%);
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spell-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-page);
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 150ms var(--ease-out);
+}
+
+.spell-input:focus {
+  border-color: var(--accent);
+  background-color: var(--bg-surface);
+}
+
+.spell-feedback {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.spell-feedback.is-ok {
+  color: var(--know-fg);
+}
+
+.spell-feedback.is-wrong {
+  color: var(--forgot-fg);
+}
+
+.syn-row-body.is-masked-zh::after {
+  content: "点击揭晓中文释义";
+}
+
+.syn-row-body.is-masked-en::after {
+  content: "点击揭晓英文译法";
+}
+
+/* 最高优先（Top 20）同义替换视觉标记 */
+.scope-flag.is-priority {
+  background-color: var(--fuzzy-bg);
+  border-color: var(--fuzzy-border);
+  color: var(--fuzzy-fg);
+}
+
+.syn-row.is-priority {
+  border-left: 3px solid var(--fuzzy-bar);
+  background-color: var(--bg-surface);
+}
+
 /* Toast */
 .toast {
   position: fixed;
@@ -1392,10 +1475,10 @@ button {
 }
 
 /* ===== 响应式适配 ===== */
-@media (max-width: 820px) {
+@media (max-width: 1080px) {
   .topbar-inner {
     flex-wrap: wrap;
-    padding: 12px 16px;
+    padding: 12px 18px;
     gap: 10px;
   }
 
@@ -1403,6 +1486,16 @@ button {
     order: 3;
     width: 100%;
     display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .topbar-inner {
+    padding: 12px 16px;
+  }
+
+  .module-switcher {
     grid-template-columns: repeat(2, 1fr);
   }
 
@@ -1425,6 +1518,11 @@ button {
   .word-card {
     padding: 18px 20px 26px;
     min-height: 300px;
+  }
+
+  .card-meta-row {
+    flex-wrap: wrap;
+    gap: 8px 12px;
   }
 
   .card-front {

@@ -3,6 +3,8 @@
 
   const STORAGE_KEY = "cet6_roy_vocab_state_v1";
   const SYN_STORAGE_KEY = "cet6_roy_synonyms_state_v1";
+  const PRED_STORAGE_KEY = "cet6_roy_predictions_state_v1";
+  const TRANS_STORAGE_KEY = "cet6_roy_translation_state_v1";
   const PREFS_KEY = "cet6_roy_vocab_prefs_v1";
 
   const DECK_META = {
@@ -14,7 +16,9 @@
   };
 
   const SYN_CAT_META = {
-    all: "全部同义替换",
+    all: "全部同义替换（Top 20 优先）",
+    top20: "考前必背 Top 20（最高优先）",
+    exam60: "考前高频 21–80 组",
     adj: "形容词高分替换",
     logic: "逻辑连接与副词",
     core: "高频实词替换",
@@ -23,13 +27,54 @@
     reading: "阅读高频同义对",
   };
 
+  const PRED_CAT_META = {
+    all: "全部预测主题",
+    politics: "时政核心高频",
+    livelihood: "国家发展与社会民生",
+    ai_tech: "人工智能与现代科技",
+    culture: "中国传统文化与文化传承",
+    campus: "校园生活与现代教育",
+    mental: "心理健康与个人成长",
+    career: "社会生活与职场发展",
+    economy: "经济发展与消费观念",
+    green: "环境保护与绿色发展",
+    health: "医疗卫生与健康生活",
+    digital: "互联网与数字生活",
+    academic: "科研实验与作文题干",
+  };
+
+  const TRANS_CAT_META = {
+    all: "全部翻译必写",
+    time_place: "时间时态与方位",
+    action: "万能动词与高频句型",
+    culture: "传统文化与历史朝代",
+    politics: "时政核心与治理",
+    livelihood: "社会民生与交通生活",
+    economy: "经济贸易与产业",
+    ai_tech: "现代科技与航天",
+    green: "生态环保与绿色发展",
+    geography: "地理地貌与数量表达",
+    campus: "现代教育与校园",
+    health: "医疗卫生与身心健康",
+    digital: "数字生活与新业态",
+    career: "就业与职场发展",
+    mental: "心理健康与个人成长",
+  };
+
   const DEFAULT_PREFS = {
-    activeModule: "vocab", // vocab | synonyms
+    activeModule: "vocab", // vocab | synonyms | predictions | translation
     deck: "ultra",
     synCat: "all",
     synView: "flashcard", // flashcard | table
     synDirection: "zh2en", // zh2en | en2zh
     synMask: true,
+    predCat: "all",
+    predScope: "all", // all | trans | read
+    predView: "flashcard",
+    predMask: false,
+    transCat: "all",
+    transView: "flashcard",
+    transMask: true,
     autoExpandNote: true,
     autoSpeak: false,
     accent: "en-US",
@@ -38,11 +83,66 @@
 
   const RAW_VOCAB = Array.isArray(window.CET6_VOCAB) ? window.CET6_VOCAB : [];
   const RAW_SYNONYMS = Array.isArray(window.CET6_SYNONYMS) ? window.CET6_SYNONYMS : [];
+  const RAW_PREDICTIONS = Array.isArray(window.CET6_PREDICTIONS) ? window.CET6_PREDICTIONS : [];
+  const RAW_TRANS_EXTRA = Array.isArray(window.CET6_TRANSLATION_EXTRA) ? window.CET6_TRANSLATION_EXTRA : [];
+
+  // 合并去重后的旧 ID -> 主词条 ID 映射（保证已刷进度无损迁移）
+  const SYN_ID_REDIRECTS = {
+    "syn-124": "syn-top-02", "syn-116": "syn-top-06", "syn-022": "syn-top-08",
+    "syn-105": "syn-top-09", "syn-145": "syn-top-11", "syn-012": "syn-top-12",
+    "syn-127": "syn-top-12", "syn-042": "syn-top-15", "syn-055": "syn-top-16",
+    "syn-092": "syn-top-16", "syn-071": "syn-r21", "syn-056": "syn-r27",
+    "syn-032": "syn-r28", "syn-036": "syn-r34", "syn-040": "syn-r40",
+    "syn-027": "syn-r47", "syn-028": "syn-r48", "syn-095": "syn-r53",
+    "syn-041": "syn-r60", "syn-082": "syn-r61", "syn-047": "syn-r69",
+    "syn-137": "syn-r73", "syn-136": "syn-r78", "syn-050": "syn-r80",
+    "syn-125": "syn-002", "syn-013": "syn-005", "syn-148": "syn-005",
+    "syn-109": "syn-006", "syn-106": "syn-030", "syn-098": "syn-034",
+    "syn-100": "syn-059", "syn-133": "syn-119",
+  };
+
+  const TRANS_ID_REDIRECTS = {
+    "pred-021": "pred-001", "pred-020": "pred-003", "pred-023": "pred-006",
+    "pred-044": "pred-009", "pred-013": "pred-076", "tr-152": "pred-002",
+    "tr-157": "pred-035", "tr-168": "pred-166", "tr-181": "pred-037",
+    "tr-188": "pred-015", "tr-207": "pred-001", "tr-208": "pred-198",
+    "tr-212": "pred-159", "tr-213": "pred-057", "tr-239": "pred-011",
+    "tr-306": "pred-186", "tr-048": "pred-083", "tr-008": "tr-007",
+    "tr-027": "tr-026", "tr-029": "tr-028", "tr-033": "tr-032",
+    "tr-035": "tr-034", "tr-038": "tr-037", "tr-050": "tr-049",
+    "tr-058": "tr-057", "tr-062": "tr-061", "tr-063": "tr-061",
+    "tr-065": "tr-066", "tr-073": "tr-071", "tr-086": "tr-087",
+    "tr-115": "tr-114", "tr-147": "tr-146", "tr-257": "tr-256",
+    "tr-284": "tr-283", "tr-292": "tr-291", "tr-004": "tr-006",
+  };
+
+  function migrateMergedIds(st, redirectMap) {
+    if (!st || !st.words || !redirectMap) return false;
+    let changed = false;
+    for (const [oldId, newId] of Object.entries(redirectMap)) {
+      const oldRec = st.words[oldId];
+      if (!oldRec) continue;
+      const curRec = st.words[newId];
+      if (!curRec || Number(oldRec.updatedAt || 0) > Number(curRec.updatedAt || 0)) {
+        st.words[newId] = {
+          ...oldRec,
+          seen: Math.max(Number(oldRec.seen || 0), Number((curRec && curRec.seen) || 0)),
+        };
+      }
+      delete st.words[oldId];
+      changed = true;
+    }
+    return changed;
+  }
 
   // 全局状态
   let prefs = loadPrefs();
   let vocabState = loadSchedulerState(STORAGE_KEY, ["ultra", "high", "mid", "extra", "all"]);
   let synState = loadSchedulerState(SYN_STORAGE_KEY, Object.keys(SYN_CAT_META));
+  let predState = loadSchedulerState(PRED_STORAGE_KEY, Object.keys(PRED_CAT_META));
+  let transState = loadSchedulerState(TRANS_STORAGE_KEY, Object.keys(TRANS_CAT_META));
+  if (migrateMergedIds(synState, SYN_ID_REDIRECTS)) saveSchedulerState(SYN_STORAGE_KEY, synState);
+  if (migrateMergedIds(transState, TRANS_ID_REDIRECTS)) saveSchedulerState(TRANS_STORAGE_KEY, transState);
 
   // 单词卡片会话状态
   let currentWordId = null;
@@ -57,6 +157,21 @@
   let synSessionCount = 0;
   let synUndoStack = [];
   let synRevealedRows = new Set();
+
+  // 考前预测会话状态
+  let currentPredId = null;
+  let predRevealed = false;
+  let predSessionCount = 0;
+  let predUndoStack = [];
+  let predRevealedRows = new Set();
+
+  // 翻译必写会话状态
+  let currentTransId = null;
+  let transRevealed = false;
+  let transSessionCount = 0;
+  let transUndoStack = [];
+  let transRevealedRows = new Set();
+
   let toastTimer = null;
 
   // 索引映射：单词
@@ -70,9 +185,10 @@
     decks.all.push(item);
   }
 
-  // 索引映射：同义替换
+  // 索引映射：同义替换（严格保留 Top 20 置顶顺序）
   const synById = new Map();
-  const synDecks = { all: [], adj: [], logic: [], core: [], verb: [], writing: [], reading: [] };
+  const synDecks = {};
+  for (const k of Object.keys(SYN_CAT_META)) synDecks[k] = [];
   for (const grp of RAW_SYNONYMS) {
     synById.set(grp.id, grp);
     if (synDecks[grp.cat]) {
@@ -81,13 +197,40 @@
     synDecks.all.push(grp);
   }
 
+  // 索引映射：考前预测 & 翻译必写（翻译必写合并预测必写 + 100核心热词 + 翻译必背词）
+  const predById = new Map();
+  const transById = new Map();
+  const predDecks = {};
+  const transDecks = {};
+  for (const k of Object.keys(PRED_CAT_META)) predDecks[k] = [];
+  for (const k of Object.keys(TRANS_CAT_META)) transDecks[k] = [];
+  for (const item of RAW_PREDICTIONS) {
+    predById.set(item.id, item);
+    if (predDecks[item.cat]) predDecks[item.cat].push(item);
+    predDecks.all.push(item);
+    if (item.trans) {
+      transById.set(item.id, item);
+      if (transDecks[item.cat]) transDecks[item.cat].push(item);
+      transDecks.all.push(item);
+    }
+  }
+  for (const item of RAW_TRANS_EXTRA) {
+    transById.set(item.id, item);
+    if (transDecks[item.cat]) transDecks[item.cat].push(item);
+    transDecks.all.push(item);
+  }
+
   // DOM 引用
   const els = {
     moduleTabs: Array.from(document.querySelectorAll(".module-tab")),
     moduleCountVocab: document.getElementById("moduleCountVocab"),
     moduleCountSyn: document.getElementById("moduleCountSyn"),
+    moduleCountPred: document.getElementById("moduleCountPred"),
+    moduleCountTrans: document.getElementById("moduleCountTrans"),
     vocabWorkspace: document.getElementById("vocabWorkspace"),
     synWorkspace: document.getElementById("synWorkspace"),
+    predWorkspace: document.getElementById("predWorkspace"),
+    transWorkspace: document.getElementById("transWorkspace"),
 
     // 单词速刷
     deckTabs: Array.from(document.querySelectorAll(".deck-tab")),
@@ -125,7 +268,7 @@
     synCatSelect: document.getElementById("synCatSelect"),
     synDirectionSelect: document.getElementById("synDirectionSelect"),
     synDirWrap: document.getElementById("synDirWrap"),
-    synViewTabs: Array.from(document.querySelectorAll(".subview-tab")),
+    synViewTabs: Array.from(document.querySelectorAll("#synViewSwitcher .subview-tab")),
     synCatTitle: document.getElementById("synCatTitle"),
     synCoverageText: document.getElementById("synCoverageText"),
     synStatKnow: document.getElementById("synStatKnow"),
@@ -140,6 +283,7 @@
     synTableView: document.getElementById("synTableView"),
     synCard: document.getElementById("synCard"),
     synCardMeta: document.getElementById("synCardMeta"),
+    synPriorityFlag: document.getElementById("synPriorityFlag"),
     btnSynUndo: document.getElementById("btnSynUndo"),
     btnSynSpeakBase: document.getElementById("btnSynSpeakBase"),
     synPromptDisplay: document.getElementById("synPromptDisplay"),
@@ -158,6 +302,81 @@
     synTableMeta: document.getElementById("synTableMeta"),
     synTableList: document.getElementById("synTableList"),
     synSessionInfo: document.getElementById("synSessionInfo"),
+
+    // 考前预测模块
+    predCatSelect: document.getElementById("predCatSelect"),
+    predScopeSelect: document.getElementById("predScopeSelect"),
+    predViewTabs: Array.from(document.querySelectorAll("#predViewSwitcher .subview-tab")),
+    predCatTitle: document.getElementById("predCatTitle"),
+    predCoverageText: document.getElementById("predCoverageText"),
+    predStatKnow: document.getElementById("predStatKnow"),
+    predStatFuzzy: document.getElementById("predStatFuzzy"),
+    predStatForgot: document.getElementById("predStatForgot"),
+    predStatUnseen: document.getElementById("predStatUnseen"),
+    predProgressBarTrack: document.getElementById("predProgressBarTrack"),
+    predBarKnow: document.getElementById("predBarKnow"),
+    predBarFuzzy: document.getElementById("predBarFuzzy"),
+    predBarForgot: document.getElementById("predBarForgot"),
+    predFlashcardView: document.getElementById("predFlashcardView"),
+    predTableView: document.getElementById("predTableView"),
+    predCard: document.getElementById("predCard"),
+    predCardMeta: document.getElementById("predCardMeta"),
+    predCardFlag: document.getElementById("predCardFlag"),
+    btnPredUndo: document.getElementById("btnPredUndo"),
+    btnPredSpeak: document.getElementById("btnPredSpeak"),
+    predEnDisplay: document.getElementById("predEnDisplay"),
+    predCardAnswer: document.getElementById("predCardAnswer"),
+    predZhDisplay: document.getElementById("predZhDisplay"),
+    predTipDisplay: document.getElementById("predTipDisplay"),
+    predRatingDock: document.getElementById("predRatingDock"),
+    btnPredKnow: document.getElementById("btnPredKnow"),
+    btnPredFuzzy: document.getElementById("btnPredFuzzy"),
+    btnPredForgot: document.getElementById("btnPredForgot"),
+    predTableSearch: document.getElementById("predTableSearch"),
+    optPredMask: document.getElementById("optPredMask"),
+    btnTogglePredMask: document.getElementById("btnTogglePredMask"),
+    predTableMeta: document.getElementById("predTableMeta"),
+    predTableList: document.getElementById("predTableList"),
+    predSessionInfo: document.getElementById("predSessionInfo"),
+
+    // 翻译必写模块
+    transCatSelect: document.getElementById("transCatSelect"),
+    transViewTabs: Array.from(document.querySelectorAll("#transViewSwitcher .subview-tab")),
+    transCatTitle: document.getElementById("transCatTitle"),
+    transCoverageText: document.getElementById("transCoverageText"),
+    transStatKnow: document.getElementById("transStatKnow"),
+    transStatFuzzy: document.getElementById("transStatFuzzy"),
+    transStatForgot: document.getElementById("transStatForgot"),
+    transStatUnseen: document.getElementById("transStatUnseen"),
+    transProgressBarTrack: document.getElementById("transProgressBarTrack"),
+    transBarKnow: document.getElementById("transBarKnow"),
+    transBarFuzzy: document.getElementById("transBarFuzzy"),
+    transBarForgot: document.getElementById("transBarForgot"),
+    transFlashcardView: document.getElementById("transFlashcardView"),
+    transTableView: document.getElementById("transTableView"),
+    transCard: document.getElementById("transCard"),
+    transCardMeta: document.getElementById("transCardMeta"),
+    btnTransUndo: document.getElementById("btnTransUndo"),
+    btnTransSpeak: document.getElementById("btnTransSpeak"),
+    transZhDisplay: document.getElementById("transZhDisplay"),
+    transSpellBox: document.getElementById("transSpellBox"),
+    transSpellInput: document.getElementById("transSpellInput"),
+    btnTransCheck: document.getElementById("btnTransCheck"),
+    transRevealHint: document.getElementById("transRevealHint"),
+    transCardAnswer: document.getElementById("transCardAnswer"),
+    transSpellFeedback: document.getElementById("transSpellFeedback"),
+    transExprGrid: document.getElementById("transExprGrid"),
+    transTipDisplay: document.getElementById("transTipDisplay"),
+    transRatingDock: document.getElementById("transRatingDock"),
+    btnTransKnow: document.getElementById("btnTransKnow"),
+    btnTransFuzzy: document.getElementById("btnTransFuzzy"),
+    btnTransForgot: document.getElementById("btnTransForgot"),
+    transTableSearch: document.getElementById("transTableSearch"),
+    optTransMask: document.getElementById("optTransMask"),
+    btnToggleTransMask: document.getElementById("btnToggleTransMask"),
+    transTableMeta: document.getElementById("transTableMeta"),
+    transTableList: document.getElementById("transTableList"),
+    transSessionInfo: document.getElementById("transSessionInfo"),
 
     // 抽屉与设置
     btnOpenList: document.getElementById("btnOpenList"),
@@ -323,7 +542,29 @@
       }
     }
 
+    const effectiveWeight = (it) => {
+      const base = getRecord(st, it.id).weight;
+      return it.priority === 1 ? base * 1.8 : base;
+    };
+
     if (unseen.length > 0) {
+      // 若存在最高优先级（priority === 1，如 Top 20 同义替换）未刷词条，优先按序推送
+      const priorityUnseen = unseen.filter((it) => it.priority === 1);
+      if (priorityUnseen.length > 0) {
+        const priorityUrgent = dueReview.filter((it) => {
+          const r = st.words[it.id];
+          return it.priority === 1 && r && (r.lastRating === "forgot" || r.lastRating === "fuzzy");
+        });
+        const forceNewPrio = ds.consecutiveReviews >= 2;
+        if (!forceNewPrio && priorityUrgent.length > 0 && Math.random() < 0.45) {
+          ds.consecutiveReviews += 1;
+          return pickWeightedRandom(priorityUrgent, effectiveWeight);
+        }
+        ds.consecutiveReviews = 0;
+        priorityUnseen.sort((a, b) => (a.rank || 999) - (b.rank || 999));
+        return priorityUnseen[0];
+      }
+
       const urgentDue = dueReview.filter((it) => {
         const r = st.words[it.id];
         return r && (r.lastRating === "forgot" || r.lastRating === "fuzzy");
@@ -337,7 +578,7 @@
 
         if (Math.random() < reviewProb) {
           ds.consecutiveReviews += 1;
-          return pickWeightedRandom(dueReview, (it) => getRecord(st, it.id).weight);
+          return pickWeightedRandom(dueReview, effectiveWeight);
         }
       }
 
@@ -346,13 +587,13 @@
     }
 
     if (dueReview.length > 0) {
-      return pickWeightedRandom(dueReview, (it) => getRecord(st, it.id).weight);
+      return pickWeightedRandom(dueReview, effectiveWeight);
     }
 
     if (coolingReview.length > 0) {
       coolingReview.sort((a, b) => a.remain - b.remain);
       const topK = coolingReview.slice(0, Math.min(18, coolingReview.length)).map((x) => x.item);
-      return pickWeightedRandom(topK, (it) => getRecord(st, it.id).weight);
+      return pickWeightedRandom(topK, effectiveWeight);
     }
 
     const fallback = list.filter((it) => it.id !== excludeId);
@@ -453,17 +694,31 @@
   function renderDeckCounts() {
     els.moduleCountVocab.textContent = decks.all.length;
     els.moduleCountSyn.textContent = synDecks.all.length;
+    els.moduleCountPred.textContent = predDecks.all.length;
+    els.moduleCountTrans.textContent = transDecks.all.length;
     document.getElementById("count-ultra").textContent = decks.ultra.length;
     document.getElementById("count-high").textContent = decks.high.length;
     document.getElementById("count-mid").textContent = decks.mid.length;
     document.getElementById("count-extra").textContent = decks.extra.length;
     document.getElementById("count-all").textContent = decks.all.length;
 
-    // 同步同义替换分类下拉计数
+    // 同步同义替换、考前预测、翻译必写分类下拉计数
     for (const opt of els.synCatSelect.options) {
       const k = opt.value;
       const label = SYN_CAT_META[k] || k;
       const cnt = (synDecks[k] || []).length;
+      opt.textContent = `${label} (${cnt})`;
+    }
+    for (const opt of els.predCatSelect.options) {
+      const k = opt.value;
+      const label = PRED_CAT_META[k] || k;
+      const cnt = (predDecks[k] || []).length;
+      opt.textContent = `${label} (${cnt})`;
+    }
+    for (const opt of els.transCatSelect.options) {
+      const k = opt.value;
+      const label = TRANS_CAT_META[k] || k;
+      const cnt = (transDecks[k] || []).length;
       opt.textContent = `${label} (${cnt})`;
     }
   }
@@ -672,8 +927,11 @@
   }
 
   function buildSynMetaLine(grp, rec) {
+    const catLabel = grp.priority === 1
+      ? "考前 Top 20"
+      : (grp.rank ? `考前高频 #${grp.rank}` : (SYN_CAT_META[grp.cat] || grp.cat));
     const parts = [
-      SYN_CAT_META[grp.cat] || grp.cat,
+      catLabel,
       `共 ${grp.items.length} 个表达`,
     ];
     if (!rec || rec.seen === 0) {
@@ -696,6 +954,14 @@
       const rec = getRecord(synState, grp.id);
 
       els.synCardMeta.textContent = buildSynMetaLine(grp, rec);
+      if (els.synPriorityFlag) {
+        if (grp.priority === 1) {
+          els.synPriorityFlag.textContent = `最高优先 #${grp.rank}`;
+          els.synPriorityFlag.hidden = false;
+        } else {
+          els.synPriorityFlag.hidden = true;
+        }
+      }
       els.synExprGrid.innerHTML = "";
 
       if (prefs.synDirection === "en2zh") {
@@ -820,17 +1086,21 @@
       const isMasked = prefs.synMask && !synRevealedRows.has(grp.id);
 
       const row = document.createElement("div");
-      row.className = "syn-row";
+      row.className = `syn-row${grp.priority === 1 ? " is-priority" : ""}`;
       row.setAttribute("role", "listitem");
 
       const head = document.createElement("div");
       head.className = "syn-row-head";
       const pEl = document.createElement("div");
       pEl.className = "syn-row-prompt";
-      pEl.textContent = grp.prompt;
+      pEl.textContent = grp.rank ? `${grp.rank}. ${grp.prompt}` : grp.prompt;
       const sEl = document.createElement("div");
       sEl.className = "syn-row-sub";
-      sEl.textContent = `${SYN_CAT_META[grp.cat]} · ${grp.items.length} 词`;
+      if (grp.priority === 1) {
+        sEl.innerHTML = `<span class="scope-flag is-priority">最高优先</span> · ${grp.items.length} 词`;
+      } else {
+        sEl.textContent = `${SYN_CAT_META[grp.cat] || grp.cat} · ${grp.items.length} 词`;
+      }
       head.appendChild(pEl);
       head.appendChild(sEl);
 
@@ -909,24 +1179,506 @@
     }
   }
 
+  /* ===== 模块三：考前预测渲染与交互 ===== */
+  function getActivePredList() {
+    const base = predDecks[prefs.predCat] || predDecks.all || [];
+    if (prefs.predScope === "trans") return base.filter((x) => x.trans);
+    if (prefs.predScope === "read") return base.filter((x) => !x.trans);
+    return base;
+  }
+
+  function updatePredProgressUI() {
+    const list = getActivePredList();
+    const s = computeStats(predState, list);
+    const scopeSuffix = prefs.predScope === "trans" ? " · 仅翻译必写" : prefs.predScope === "read" ? " · 仅阅读识意" : "";
+    els.predCatTitle.textContent = (PRED_CAT_META[prefs.predCat] || "考前预测") + scopeSuffix;
+    els.predCoverageText.textContent = `已覆盖 ${s.covered} / ${s.total} 组（${s.pct}%）`;
+    els.predStatKnow.textContent = s.know;
+    els.predStatFuzzy.textContent = s.fuzzy;
+    els.predStatForgot.textContent = s.forgot;
+    els.predStatUnseen.textContent = s.unseen;
+    els.predProgressBarTrack.setAttribute("aria-valuenow", String(s.pct));
+    els.predBarKnow.style.width = s.total > 0 ? `${(s.know / s.total) * 100}%` : "0%";
+    els.predBarFuzzy.style.width = s.total > 0 ? `${(s.fuzzy / s.total) * 100}%` : "0%";
+    els.predBarForgot.style.width = s.total > 0 ? `${(s.forgot / s.total) * 100}%` : "0%";
+    els.predSessionInfo.textContent = `考前预测本次已刷 ${predSessionCount} 组 · 进度自动保存并云端同步`;
+    els.btnPredUndo.disabled = predUndoStack.length === 0;
+  }
+
+  function showPredItem(predId, options = {}) {
+    const { animate = true } = options;
+    const item = predById.get(predId);
+    if (!item) return;
+
+    const applyRender = () => {
+      currentPredId = item.id;
+      predRevealed = false;
+      const rec = getRecord(predState, item.id);
+      const parts = [PRED_CAT_META[item.cat] || item.cat];
+      if (!rec || rec.seen === 0) {
+        parts.push("新词首刷");
+      } else {
+        const statusMap = { know: "上次知道", fuzzy: "上次模糊", forgot: "上次忘记" };
+        parts.push(`已刷 ${rec.seen} 次 · ${statusMap[rec.lastRating] || ""}`);
+      }
+      els.predCardMeta.textContent = parts.join(" · ");
+      els.predCardFlag.textContent = item.trans ? "翻译必写" : "阅读识意";
+      els.predCardFlag.className = `scope-flag${item.trans ? " is-trans" : ""}`;
+
+      els.predEnDisplay.textContent = item.en;
+      els.predZhDisplay.textContent = item.zh;
+      if (item.tip) {
+        els.predTipDisplay.textContent = item.tip;
+        els.predTipDisplay.hidden = false;
+      } else {
+        els.predTipDisplay.hidden = true;
+      }
+
+      els.predCard.classList.remove("is-revealed");
+      els.predCard.setAttribute("aria-label", "点击显示中文释义");
+      els.predCardAnswer.hidden = true;
+      els.predRatingDock.classList.remove("is-visible");
+      els.predRatingDock.setAttribute("aria-hidden", "true");
+    };
+
+    if (animate && currentPredId !== null) {
+      els.predCard.classList.add("is-switching");
+      window.setTimeout(() => {
+        applyRender();
+        els.predCard.classList.remove("is-switching");
+      }, 130);
+    } else {
+      applyRender();
+    }
+  }
+
+  function revealPredAnswer() {
+    if (predRevealed || !currentPredId) return;
+    predRevealed = true;
+    els.predCard.classList.add("is-revealed");
+    els.predCardAnswer.hidden = false;
+    els.predRatingDock.classList.add("is-visible");
+    els.predRatingDock.setAttribute("aria-hidden", "false");
+  }
+
+  function handlePredRate(rating) {
+    if (!predRevealed || !currentPredId) return;
+    const prevId = currentPredId;
+    const list = getActivePredList();
+    recordRating(predState, PRED_STORAGE_KEY, predUndoStack, list.length, prefs.predCat, prevId, rating);
+    predSessionCount += 1;
+    updatePredProgressUI();
+    const next = pickNextItem(predState, list, prefs.predCat, prevId);
+    if (next) showPredItem(next.id, { animate: true });
+  }
+
+  function undoPredAction() {
+    if (predUndoStack.length === 0) return;
+    const snap = predUndoStack.pop();
+    if (snap.prevRec === null) delete predState.words[snap.itemId];
+    else predState.words[snap.itemId] = snap.prevRec;
+    predState.decks[snap.deckKey] = snap.prevDeckState;
+    if (predSessionCount > 0) predSessionCount -= 1;
+    saveSchedulerState(PRED_STORAGE_KEY, predState);
+    if (syncManager) syncManager.schedulePush(1200);
+    showPredItem(snap.itemId, { animate: true });
+    updatePredProgressUI();
+    showToast("已撤销上一次选择");
+  }
+
+  function renderPredTable() {
+    const list = getActivePredList();
+    const q = (els.predTableSearch.value || "").trim().toLowerCase();
+    const filtered = list.filter((it) => {
+      if (!q) return true;
+      return it.en.toLowerCase().includes(q) || it.zh.toLowerCase().includes(q) || (it.tip && it.tip.toLowerCase().includes(q));
+    });
+
+    els.predTableMeta.textContent = `当前筛选共 ${filtered.length} / ${list.length} 组预测词条`;
+    els.optPredMask.checked = !!prefs.predMask;
+    const allOpen = !prefs.predMask || (filtered.length > 0 && filtered.every((g) => predRevealedRows.has(g.id)));
+    els.btnTogglePredMask.textContent = allOpen ? "全部遮住" : "全部揭晓";
+
+    const statusTextMap = { unseen: "未刷", know: "知道", fuzzy: "模糊", forgot: "忘记" };
+    const frag = document.createDocumentFragment();
+
+    for (const it of filtered) {
+      const rec = predState.words[it.id];
+      const status = !rec || rec.seen === 0 ? "unseen" : rec.lastRating;
+      const isMasked = prefs.predMask && !predRevealedRows.has(it.id);
+
+      const row = document.createElement("div");
+      row.className = "syn-row";
+      row.setAttribute("role", "listitem");
+
+      const head = document.createElement("div");
+      head.className = "syn-row-head";
+      const enBtn = document.createElement("button");
+      enBtn.type = "button";
+      enBtn.className = "syn-inline-word";
+      enBtn.style.fontWeight = "600";
+      enBtn.style.padding = "0";
+      enBtn.textContent = it.en;
+      enBtn.title = "点击朗读发音";
+      enBtn.addEventListener("click", () => speakText(it.en));
+
+      const sub = document.createElement("div");
+      sub.className = "syn-row-sub";
+      sub.innerHTML = `${PRED_CAT_META[it.cat]} · <span class="scope-flag${it.trans ? " is-trans" : ""}">${it.trans ? "翻译必写" : "阅读识意"}</span>`;
+      head.appendChild(enBtn);
+      head.appendChild(sub);
+
+      const body = document.createElement("div");
+      body.className = `syn-row-body${isMasked ? " is-masked is-masked-zh" : ""}`;
+      body.addEventListener("click", () => {
+        if (!prefs.predMask) return;
+        if (predRevealedRows.has(it.id)) {
+          predRevealedRows.delete(it.id);
+          body.classList.add("is-masked", "is-masked-zh");
+        } else {
+          predRevealedRows.add(it.id);
+          body.classList.remove("is-masked", "is-masked-zh");
+        }
+      });
+
+      const zhSpan = document.createElement("span");
+      zhSpan.className = "syn-inline-word";
+      zhSpan.style.cursor = "inherit";
+      zhSpan.textContent = it.zh;
+      body.appendChild(zhSpan);
+
+      const actions = document.createElement("div");
+      actions.className = "syn-row-actions";
+      const stSpan = document.createElement("span");
+      stSpan.className = `vocab-row-status status-${status}`;
+      stSpan.textContent = statusTextMap[status] || "未刷";
+      const goBtn = document.createElement("button");
+      goBtn.type = "button";
+      goBtn.className = "syn-practice-link";
+      goBtn.textContent = "练这组";
+      goBtn.addEventListener("click", () => {
+        switchPredView("flashcard");
+        showPredItem(it.id, { animate: true });
+      });
+      actions.appendChild(stSpan);
+      actions.appendChild(goBtn);
+
+      row.appendChild(head);
+      row.appendChild(body);
+      row.appendChild(actions);
+      frag.appendChild(row);
+    }
+
+    els.predTableList.innerHTML = "";
+    els.predTableList.appendChild(frag);
+  }
+
+  function switchPredView(viewKey) {
+    prefs.predView = viewKey === "table" ? "table" : "flashcard";
+    savePrefs();
+    for (const tab of els.predViewTabs) {
+      tab.setAttribute("aria-selected", tab.dataset.view === prefs.predView ? "true" : "false");
+    }
+    const isTable = prefs.predView === "table";
+    els.predFlashcardView.hidden = isTable;
+    els.predTableView.hidden = !isTable;
+    if (isTable) {
+      renderPredTable();
+    } else {
+      const list = getActivePredList();
+      if (!currentPredId || !list.some((x) => x.id === currentPredId)) {
+        const next = pickNextItem(predState, list, prefs.predCat, null);
+        if (next) showPredItem(next.id, { animate: false });
+      }
+    }
+  }
+
+  /* ===== 模块四：翻译必写专攻渲染与交互 ===== */
+  function normalizeSpell(str) {
+    return (str || "")
+      .toLowerCase()
+      .replace(/[’'`]/g, "'")
+      .replace(/[-–—]/g, " ")
+      .replace(/[^a-z0-9\s']/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function checkTransSpelling() {
+    const item = transById.get(currentTransId);
+    if (!item) return;
+    const raw = (els.transSpellInput.value || "").trim();
+    if (!raw) {
+      revealTransAnswer(null);
+      return;
+    }
+    const normUser = normalizeSpell(raw);
+    const candidates = (item.answers || [item.en]).map(normalizeSpell);
+    const fullNorm = normalizeSpell(item.en);
+    const isMatch = candidates.includes(normUser) || normUser === fullNorm;
+    revealTransAnswer({ ok: isMatch, userText: raw });
+  }
+
+  function updateTransProgressUI() {
+    const list = transDecks[prefs.transCat] || transDecks.all || [];
+    const s = computeStats(transState, list);
+    els.transCatTitle.textContent = prefs.transCat === "all" ? "全部翻译必写" : `${TRANS_CAT_META[prefs.transCat] || prefs.transCat} · 翻译必写`;
+    els.transCoverageText.textContent = `已覆盖 ${s.covered} / ${s.total} 组（${s.pct}%）`;
+    els.transStatKnow.textContent = s.know;
+    els.transStatFuzzy.textContent = s.fuzzy;
+    els.transStatForgot.textContent = s.forgot;
+    els.transStatUnseen.textContent = s.unseen;
+    els.transProgressBarTrack.setAttribute("aria-valuenow", String(s.pct));
+    els.transBarKnow.style.width = s.total > 0 ? `${(s.know / s.total) * 100}%` : "0%";
+    els.transBarFuzzy.style.width = s.total > 0 ? `${(s.fuzzy / s.total) * 100}%` : "0%";
+    els.transBarForgot.style.width = s.total > 0 ? `${(s.forgot / s.total) * 100}%` : "0%";
+    els.transSessionInfo.textContent = `翻译必写本次已练 ${transSessionCount} 组 · 进度自动保存并云端同步`;
+    els.btnTransUndo.disabled = transUndoStack.length === 0;
+  }
+
+  function showTransItem(itemId, options = {}) {
+    const { animate = true } = options;
+    const item = transById.get(itemId);
+    if (!item) return;
+
+    const applyRender = () => {
+      currentTransId = item.id;
+      transRevealed = false;
+      const rec = getRecord(transState, item.id);
+      const parts = [TRANS_CAT_META[item.cat] || item.cat, "翻译必写"];
+      if (!rec || rec.seen === 0) {
+        parts.push("新词首练");
+      } else {
+        const statusMap = { know: "上次会写", fuzzy: "上次模糊", forgot: "上次不会" };
+        parts.push(`已练 ${rec.seen} 次 · ${statusMap[rec.lastRating] || ""}`);
+      }
+      els.transCardMeta.textContent = parts.join(" · ");
+      els.transZhDisplay.textContent = item.zh;
+      els.transSpellInput.value = "";
+      els.transSpellFeedback.hidden = true;
+      els.transSpellFeedback.textContent = "";
+
+      els.transExprGrid.innerHTML = "";
+      const partsEn = item.en.split("/").map((x) => x.trim()).filter(Boolean);
+      for (const expr of partsEn) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "syn-expr-btn";
+        btn.textContent = expr;
+        btn.title = "点击朗读发音";
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          speakText(expr);
+        });
+        els.transExprGrid.appendChild(btn);
+      }
+
+      if (item.tip) {
+        els.transTipDisplay.textContent = item.tip;
+        els.transTipDisplay.hidden = false;
+      } else {
+        els.transTipDisplay.hidden = true;
+      }
+
+      els.transCard.classList.remove("is-revealed");
+      els.transCard.setAttribute("aria-label", "点击查看标准英文译法");
+      els.transCardAnswer.hidden = true;
+      els.transRatingDock.classList.remove("is-visible");
+      els.transRatingDock.setAttribute("aria-hidden", "true");
+    };
+
+    if (animate && currentTransId !== null) {
+      els.transCard.classList.add("is-switching");
+      window.setTimeout(() => {
+        applyRender();
+        els.transCard.classList.remove("is-switching");
+      }, 130);
+    } else {
+      applyRender();
+    }
+  }
+
+  function revealTransAnswer(checkResult) {
+    if (!currentTransId) return;
+    if (checkResult) {
+      els.transSpellFeedback.hidden = false;
+      if (checkResult.ok) {
+        els.transSpellFeedback.className = "spell-feedback is-ok";
+        els.transSpellFeedback.textContent = `拼写正确：${checkResult.userText}`;
+      } else {
+        els.transSpellFeedback.className = "spell-feedback is-wrong";
+        els.transSpellFeedback.textContent = `你的拼写「${checkResult.userText}」有偏差，请对照下方标准译法`;
+      }
+    }
+    if (transRevealed) return;
+    transRevealed = true;
+    els.transCard.classList.add("is-revealed");
+    els.transCardAnswer.hidden = false;
+    els.transRatingDock.classList.add("is-visible");
+    els.transRatingDock.setAttribute("aria-hidden", "false");
+  }
+
+  function handleTransRate(rating) {
+    if (!transRevealed || !currentTransId) return;
+    const prevId = currentTransId;
+    const list = transDecks[prefs.transCat] || transDecks.all || [];
+    recordRating(transState, TRANS_STORAGE_KEY, transUndoStack, list.length, prefs.transCat, prevId, rating);
+    transSessionCount += 1;
+    updateTransProgressUI();
+    const next = pickNextItem(transState, list, prefs.transCat, prevId);
+    if (next) showTransItem(next.id, { animate: true });
+  }
+
+  function undoTransAction() {
+    if (transUndoStack.length === 0) return;
+    const snap = transUndoStack.pop();
+    if (snap.prevRec === null) delete transState.words[snap.itemId];
+    else transState.words[snap.itemId] = snap.prevRec;
+    transState.decks[snap.deckKey] = snap.prevDeckState;
+    if (transSessionCount > 0) transSessionCount -= 1;
+    saveSchedulerState(TRANS_STORAGE_KEY, transState);
+    if (syncManager) syncManager.schedulePush(1200);
+    showTransItem(snap.itemId, { animate: true });
+    updateTransProgressUI();
+    showToast("已撤销上一次选择");
+  }
+
+  function renderTransTable() {
+    const list = transDecks[prefs.transCat] || transDecks.all || [];
+    const q = (els.transTableSearch.value || "").trim().toLowerCase();
+    const filtered = list.filter((it) => {
+      if (!q) return true;
+      return it.zh.toLowerCase().includes(q) || it.en.toLowerCase().includes(q) || (it.tip && it.tip.toLowerCase().includes(q));
+    });
+
+    els.transTableMeta.textContent = `当前分类共 ${filtered.length} / ${list.length} 组翻译必写考点`;
+    els.optTransMask.checked = !!prefs.transMask;
+    const allOpen = !prefs.transMask || (filtered.length > 0 && filtered.every((g) => transRevealedRows.has(g.id)));
+    els.btnToggleTransMask.textContent = allOpen ? "全部遮住" : "全部揭晓";
+
+    const statusTextMap = { unseen: "未练", know: "会写", fuzzy: "模糊", forgot: "不会" };
+    const frag = document.createDocumentFragment();
+
+    for (const it of filtered) {
+      const rec = transState.words[it.id];
+      const status = !rec || rec.seen === 0 ? "unseen" : rec.lastRating;
+      const isMasked = prefs.transMask && !transRevealedRows.has(it.id);
+
+      const row = document.createElement("div");
+      row.className = "syn-row";
+      row.setAttribute("role", "listitem");
+
+      const head = document.createElement("div");
+      head.className = "syn-row-head";
+      const pEl = document.createElement("div");
+      pEl.className = "syn-row-prompt";
+      pEl.textContent = it.zh;
+      const sEl = document.createElement("div");
+      sEl.className = "syn-row-sub";
+      sEl.textContent = TRANS_CAT_META[it.cat] || it.cat;
+      head.appendChild(pEl);
+      head.appendChild(sEl);
+
+      const body = document.createElement("div");
+      body.className = `syn-row-body${isMasked ? " is-masked is-masked-en" : ""}`;
+      body.addEventListener("click", () => {
+        if (!prefs.transMask) return;
+        if (transRevealedRows.has(it.id)) {
+          transRevealedRows.delete(it.id);
+          body.classList.add("is-masked", "is-masked-en");
+        } else {
+          transRevealedRows.add(it.id);
+          body.classList.remove("is-masked", "is-masked-en");
+        }
+      });
+
+      const partsEn = it.en.split("/").map((x) => x.trim()).filter(Boolean);
+      for (const expr of partsEn) {
+        const wBtn = document.createElement("button");
+        wBtn.type = "button";
+        wBtn.className = "syn-inline-word";
+        wBtn.textContent = expr;
+        wBtn.title = "点击朗读";
+        wBtn.addEventListener("click", (e) => {
+          if (body.classList.contains("is-masked")) return;
+          e.stopPropagation();
+          speakText(expr);
+        });
+        body.appendChild(wBtn);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "syn-row-actions";
+      const stSpan = document.createElement("span");
+      stSpan.className = `vocab-row-status status-${status}`;
+      stSpan.textContent = statusTextMap[status] || "未练";
+      const goBtn = document.createElement("button");
+      goBtn.type = "button";
+      goBtn.className = "syn-practice-link";
+      goBtn.textContent = "去默写";
+      goBtn.addEventListener("click", () => {
+        switchTransView("flashcard");
+        showTransItem(it.id, { animate: true });
+      });
+      actions.appendChild(stSpan);
+      actions.appendChild(goBtn);
+
+      row.appendChild(head);
+      row.appendChild(body);
+      row.appendChild(actions);
+      frag.appendChild(row);
+    }
+
+    els.transTableList.innerHTML = "";
+    els.transTableList.appendChild(frag);
+  }
+
+  function switchTransView(viewKey) {
+    prefs.transView = viewKey === "table" ? "table" : "flashcard";
+    savePrefs();
+    for (const tab of els.transViewTabs) {
+      tab.setAttribute("aria-selected", tab.dataset.view === prefs.transView ? "true" : "false");
+    }
+    const isTable = prefs.transView === "table";
+    els.transFlashcardView.hidden = isTable;
+    els.transTableView.hidden = !isTable;
+    if (isTable) {
+      renderTransTable();
+    } else {
+      const list = transDecks[prefs.transCat] || transDecks.all || [];
+      if (!currentTransId || !list.some((x) => x.id === currentTransId)) {
+        const next = pickNextItem(transState, list, prefs.transCat, null);
+        if (next) showTransItem(next.id, { animate: false });
+      }
+    }
+  }
+
   function switchModule(modKey) {
-    prefs.activeModule = modKey === "synonyms" ? "synonyms" : "vocab";
+    const allowed = ["vocab", "synonyms", "predictions", "translation"];
+    prefs.activeModule = allowed.includes(modKey) ? modKey : "vocab";
     savePrefs();
     for (const tab of els.moduleTabs) {
       tab.setAttribute("aria-selected", tab.dataset.module === prefs.activeModule ? "true" : "false");
     }
-    const isSyn = prefs.activeModule === "synonyms";
-    els.vocabWorkspace.hidden = isSyn;
-    els.synWorkspace.hidden = !isSyn;
-    els.btnOpenList.hidden = isSyn;
+    els.vocabWorkspace.hidden = prefs.activeModule !== "vocab";
+    els.synWorkspace.hidden = prefs.activeModule !== "synonyms";
+    els.predWorkspace.hidden = prefs.activeModule !== "predictions";
+    els.transWorkspace.hidden = prefs.activeModule !== "translation";
+    els.btnOpenList.hidden = prefs.activeModule !== "vocab";
 
-    if (isSyn) {
+    if (prefs.activeModule === "synonyms") {
       updateSynProgressUI();
       switchSynView(prefs.synView);
       if (!currentSynId) {
         const next = pickNextItem(synState, synDecks[prefs.synCat], prefs.synCat, null);
         if (next) showSynGroup(next.id, { animate: false });
       }
+    } else if (prefs.activeModule === "predictions") {
+      updatePredProgressUI();
+      switchPredView(prefs.predView);
+    } else if (prefs.activeModule === "translation") {
+      updateTransProgressUI();
+      switchTransView(prefs.transView);
     } else {
       updateVocabProgressUI();
     }
@@ -1088,10 +1840,12 @@
     if (!window.CET6Sync) return;
     syncManager = window.CET6Sync.createSyncManager({
       getLocalPayload: () => ({
-        version: 2,
+        version: 3,
         updatedAt: Date.now(),
         vocabState,
         synState,
+        predState,
+        transState,
       }),
       applyMergedPayload: (merged) => {
         if (merged.vocabState) {
@@ -1100,14 +1854,26 @@
         }
         if (merged.synState) {
           synState = merged.synState;
+          migrateMergedIds(synState, SYN_ID_REDIRECTS);
           saveSchedulerState(SYN_STORAGE_KEY, synState);
+        }
+        if (merged.predState) {
+          predState = merged.predState;
+          saveSchedulerState(PRED_STORAGE_KEY, predState);
+        }
+        if (merged.transState) {
+          transState = merged.transState;
+          migrateMergedIds(transState, TRANS_ID_REDIRECTS);
+          saveSchedulerState(TRANS_STORAGE_KEY, transState);
         }
         updateVocabProgressUI();
         updateSynProgressUI();
+        updatePredProgressUI();
+        updateTransProgressUI();
         if (!els.listDrawer.hidden) renderVocabList();
-        if (prefs.activeModule === "synonyms" && prefs.synView === "table") {
-          renderSynTable();
-        }
+        if (prefs.activeModule === "synonyms" && prefs.synView === "table") renderSynTable();
+        if (prefs.activeModule === "predictions" && prefs.predView === "table") renderPredTable();
+        if (prefs.activeModule === "translation" && prefs.transView === "table") renderTransTable();
       },
       onStatusChange: (info) => {
         renderSyncUI(info);
@@ -1247,6 +2013,145 @@
       renderSynTable();
     });
 
+    // 考前预测模块交互
+    els.predCatSelect.addEventListener("change", () => {
+      prefs.predCat = els.predCatSelect.value;
+      savePrefs();
+      updatePredProgressUI();
+      if (prefs.predView === "table") renderPredTable();
+      else {
+        const list = getActivePredList();
+        const next = pickNextItem(predState, list, prefs.predCat, null);
+        if (next) showPredItem(next.id, { animate: true });
+      }
+    });
+
+    els.predScopeSelect.addEventListener("change", () => {
+      prefs.predScope = els.predScopeSelect.value;
+      savePrefs();
+      updatePredProgressUI();
+      if (prefs.predView === "table") renderPredTable();
+      else {
+        const list = getActivePredList();
+        const next = pickNextItem(predState, list, prefs.predCat, null);
+        if (next) showPredItem(next.id, { animate: true });
+      }
+    });
+
+    els.predViewTabs.forEach((tab) => {
+      tab.addEventListener("click", () => switchPredView(tab.dataset.view));
+    });
+
+    els.predCard.addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      if (!predRevealed) revealPredAnswer();
+    });
+
+    els.btnPredSpeak.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const item = predById.get(currentPredId);
+      if (item) speakText(item.en);
+    });
+
+    els.btnPredUndo.addEventListener("click", (e) => {
+      e.stopPropagation();
+      undoPredAction();
+    });
+
+    els.btnPredKnow.addEventListener("click", () => handlePredRate("know"));
+    els.btnPredFuzzy.addEventListener("click", () => handlePredRate("fuzzy"));
+    els.btnPredForgot.addEventListener("click", () => handlePredRate("forgot"));
+
+    els.predTableSearch.addEventListener("input", renderPredTable);
+    els.optPredMask.addEventListener("change", () => {
+      prefs.predMask = els.optPredMask.checked;
+      predRevealedRows.clear();
+      savePrefs();
+      renderPredTable();
+    });
+    els.btnTogglePredMask.addEventListener("click", () => {
+      const list = getActivePredList();
+      const allOpen = !prefs.predMask || list.every((g) => predRevealedRows.has(g.id));
+      if (allOpen) {
+        prefs.predMask = true;
+        predRevealedRows.clear();
+      } else {
+        for (const g of list) predRevealedRows.add(g.id);
+      }
+      savePrefs();
+      renderPredTable();
+    });
+
+    // 翻译必写模块交互
+    els.transCatSelect.addEventListener("change", () => {
+      prefs.transCat = els.transCatSelect.value;
+      savePrefs();
+      updateTransProgressUI();
+      if (prefs.transView === "table") renderTransTable();
+      else {
+        const list = transDecks[prefs.transCat] || transDecks.all || [];
+        const next = pickNextItem(transState, list, prefs.transCat, null);
+        if (next) showTransItem(next.id, { animate: true });
+      }
+    });
+
+    els.transViewTabs.forEach((tab) => {
+      tab.addEventListener("click", () => switchTransView(tab.dataset.view));
+    });
+
+    els.transCard.addEventListener("click", (e) => {
+      if (e.target.closest("button") || e.target.closest("input")) return;
+      if (!transRevealed) revealTransAnswer(null);
+    });
+
+    els.transSpellInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        checkTransSpelling();
+      }
+    });
+
+    els.btnTransCheck.addEventListener("click", (e) => {
+      e.stopPropagation();
+      checkTransSpelling();
+    });
+
+    els.btnTransSpeak.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const item = transById.get(currentTransId);
+      if (item) speakText(item.en);
+    });
+
+    els.btnTransUndo.addEventListener("click", (e) => {
+      e.stopPropagation();
+      undoTransAction();
+    });
+
+    els.btnTransKnow.addEventListener("click", () => handleTransRate("know"));
+    els.btnTransFuzzy.addEventListener("click", () => handleTransRate("fuzzy"));
+    els.btnTransForgot.addEventListener("click", () => handleTransRate("forgot"));
+
+    els.transTableSearch.addEventListener("input", renderTransTable);
+    els.optTransMask.addEventListener("change", () => {
+      prefs.transMask = els.optTransMask.checked;
+      transRevealedRows.clear();
+      savePrefs();
+      renderTransTable();
+    });
+    els.btnToggleTransMask.addEventListener("click", () => {
+      const list = transDecks[prefs.transCat] || transDecks.all || [];
+      const allOpen = !prefs.transMask || list.every((g) => transRevealedRows.has(g.id));
+      if (allOpen) {
+        prefs.transMask = true;
+        transRevealedRows.clear();
+      } else {
+        for (const g of list) transRevealedRows.add(g.id);
+      }
+      savePrefs();
+      renderTransTable();
+    });
+
     // 全局键盘快捷键
     document.addEventListener("keydown", (e) => {
       if (!els.listDrawer.hidden || !els.settingsDrawer.hidden || !els.syncDrawer.hidden) {
@@ -1263,10 +2168,7 @@
 
       if (prefs.activeModule === "vocab") {
         if (e.code === "Space" || e.key === "Enter") {
-          if (!isRevealed) {
-            e.preventDefault();
-            revealVocabMeaning();
-          }
+          if (!isRevealed) { e.preventDefault(); revealVocabMeaning(); }
         } else if (e.key === "1" || e.key === "ArrowRight") {
           if (isRevealed) { e.preventDefault(); handleVocabRate("know"); }
         } else if (e.key === "2" || e.key === "ArrowDown") {
@@ -1281,10 +2183,7 @@
         }
       } else if (prefs.activeModule === "synonyms" && prefs.synView === "flashcard") {
         if (e.code === "Space" || e.key === "Enter") {
-          if (!synRevealed) {
-            e.preventDefault();
-            revealSynAnswer();
-          }
+          if (!synRevealed) { e.preventDefault(); revealSynAnswer(); }
         } else if (e.key === "1" || e.key === "ArrowRight") {
           if (synRevealed) { e.preventDefault(); handleSynRate("know"); }
         } else if (e.key === "2" || e.key === "ArrowDown") {
@@ -1296,6 +2195,36 @@
           if (grp) speakText(grp.base || grp.items[0] || "");
         } else if (e.key === "z" || e.key === "Z") {
           undoSynAction();
+        }
+      } else if (prefs.activeModule === "predictions" && prefs.predView === "flashcard") {
+        if (e.code === "Space" || e.key === "Enter") {
+          if (!predRevealed) { e.preventDefault(); revealPredAnswer(); }
+        } else if (e.key === "1" || e.key === "ArrowRight") {
+          if (predRevealed) { e.preventDefault(); handlePredRate("know"); }
+        } else if (e.key === "2" || e.key === "ArrowDown") {
+          if (predRevealed) { e.preventDefault(); handlePredRate("fuzzy"); }
+        } else if (e.key === "3" || e.key === "ArrowLeft") {
+          if (predRevealed) { e.preventDefault(); handlePredRate("forgot"); }
+        } else if (e.key === "s" || e.key === "S") {
+          const item = predById.get(currentPredId);
+          if (item) speakText(item.en);
+        } else if (e.key === "z" || e.key === "Z") {
+          undoPredAction();
+        }
+      } else if (prefs.activeModule === "translation" && prefs.transView === "flashcard") {
+        if (e.code === "Space" || e.key === "Enter") {
+          if (!transRevealed) { e.preventDefault(); revealTransAnswer(null); }
+        } else if (e.key === "1" || e.key === "ArrowRight") {
+          if (transRevealed) { e.preventDefault(); handleTransRate("know"); }
+        } else if (e.key === "2" || e.key === "ArrowDown") {
+          if (transRevealed) { e.preventDefault(); handleTransRate("fuzzy"); }
+        } else if (e.key === "3" || e.key === "ArrowLeft") {
+          if (transRevealed) { e.preventDefault(); handleTransRate("forgot"); }
+        } else if (e.key === "s" || e.key === "S") {
+          const item = transById.get(currentTransId);
+          if (item) speakText(item.en);
+        } else if (e.key === "z" || e.key === "Z") {
+          undoTransAction();
         }
       }
     });
@@ -1391,14 +2320,16 @@
       savePrefs();
     });
 
-    // 导出进度（含单词 + 同义替换）
+    // 导出进度（含全部 4 大模块）
     els.btnExportProgress.addEventListener("click", () => {
       const payload = {
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
         prefs,
         state: vocabState,
         synState,
+        predState,
+        transState,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -1423,18 +2354,27 @@
           if (parsed.synState && parsed.synState.words) {
             synState = { ...createEmptySchedulerState(Object.keys(SYN_CAT_META)), ...parsed.synState };
           }
+          if (parsed.predState && parsed.predState.words) {
+            predState = { ...createEmptySchedulerState(Object.keys(PRED_CAT_META)), ...parsed.predState };
+          }
+          if (parsed.transState && parsed.transState.words) {
+            transState = { ...createEmptySchedulerState(Object.keys(TRANS_CAT_META)), ...parsed.transState };
+          }
           if (parsed.prefs) {
             prefs = { ...DEFAULT_PREFS, ...parsed.prefs };
             applyTheme(prefs.theme);
             savePrefs();
           }
           saveSchedulerState(STORAGE_KEY, vocabState);
-    if (syncManager) syncManager.schedulePush(1200);
           saveSchedulerState(SYN_STORAGE_KEY, synState);
-    if (syncManager) syncManager.schedulePush(1200);
+          saveSchedulerState(PRED_STORAGE_KEY, predState);
+          saveSchedulerState(TRANS_STORAGE_KEY, transState);
+          if (syncManager) syncManager.schedulePush(1200);
           renderDeckTabs();
           updateVocabProgressUI();
           updateSynProgressUI();
+          updatePredProgressUI();
+          updateTransProgressUI();
           switchModule(prefs.activeModule);
           closeSettingsDrawer();
           showToast("学习进度已导入");
@@ -1456,12 +2396,52 @@
         synState.decks[prefs.synCat] = { step: 0, recent: [], consecutiveReviews: 0 };
         synUndoStack = [];
         saveSchedulerState(SYN_STORAGE_KEY, synState);
-    if (syncManager) syncManager.schedulePush(1200);
+        if (syncManager) syncManager.schedulePush(1200);
         updateSynProgressUI();
         if (prefs.synView === "table") renderSynTable();
         else {
           const next = pickNextItem(synState, list, prefs.synCat, null);
           if (next) showSynGroup(next.id, { animate: true });
+        }
+        closeSettingsDrawer();
+        showToast(`已重置「${catName}」进度`);
+        return;
+      }
+
+      if (prefs.activeModule === "predictions") {
+        const catName = PRED_CAT_META[prefs.predCat] || "考前预测";
+        if (!window.confirm(`确定重置「${catName}」的考前预测记忆记录吗？`)) return;
+        const list = getActivePredList();
+        for (const it of list) delete predState.words[it.id];
+        predState.decks[prefs.predCat] = { step: 0, recent: [], consecutiveReviews: 0 };
+        predUndoStack = [];
+        saveSchedulerState(PRED_STORAGE_KEY, predState);
+        if (syncManager) syncManager.schedulePush(1200);
+        updatePredProgressUI();
+        if (prefs.predView === "table") renderPredTable();
+        else {
+          const next = pickNextItem(predState, list, prefs.predCat, null);
+          if (next) showPredItem(next.id, { animate: true });
+        }
+        closeSettingsDrawer();
+        showToast(`已重置「${catName}」进度`);
+        return;
+      }
+
+      if (prefs.activeModule === "translation") {
+        const catName = TRANS_CAT_META[prefs.transCat] || "翻译必写";
+        if (!window.confirm(`确定重置「${catName}」的翻译必写练习记录吗？`)) return;
+        const list = transDecks[prefs.transCat] || transDecks.all || [];
+        for (const it of list) delete transState.words[it.id];
+        transState.decks[prefs.transCat] = { step: 0, recent: [], consecutiveReviews: 0 };
+        transUndoStack = [];
+        saveSchedulerState(TRANS_STORAGE_KEY, transState);
+        if (syncManager) syncManager.schedulePush(1200);
+        updateTransProgressUI();
+        if (prefs.transView === "table") renderTransTable();
+        else {
+          const next = pickNextItem(transState, list, prefs.transCat, null);
+          if (next) showTransItem(next.id, { animate: true });
         }
         closeSettingsDrawer();
         showToast(`已重置「${catName}」进度`);
@@ -1475,7 +2455,7 @@
       vocabState.decks[prefs.deck] = { step: 0, recent: [], consecutiveReviews: 0 };
       vocabUndoStack = [];
       saveSchedulerState(STORAGE_KEY, vocabState);
-    if (syncManager) syncManager.schedulePush(1200);
+      if (syncManager) syncManager.schedulePush(1200);
       updateVocabProgressUI();
       const next = pickNextItem(vocabState, list, prefs.deck, null);
       if (next) showWord(next.id, { animate: true });
@@ -1485,24 +2465,39 @@
 
     // 清空全部进度
     els.btnResetAll.addEventListener("click", () => {
-      if (!window.confirm("确定清空单词速刷与同义替换的全部学习进度吗？此操作无法撤销。")) return;
+      if (!window.confirm("确定清空所有模块的学习进度吗？此操作无法撤销。")) return;
       vocabState = createEmptySchedulerState(["ultra", "high", "mid", "extra", "all"]);
       synState = createEmptySchedulerState(Object.keys(SYN_CAT_META));
+      predState = createEmptySchedulerState(Object.keys(PRED_CAT_META));
+      transState = createEmptySchedulerState(Object.keys(TRANS_CAT_META));
       vocabUndoStack = [];
       synUndoStack = [];
+      predUndoStack = [];
+      transUndoStack = [];
       vocabSessionCount = 0;
       synSessionCount = 0;
+      predSessionCount = 0;
+      transSessionCount = 0;
       saveSchedulerState(STORAGE_KEY, vocabState);
-    if (syncManager) syncManager.schedulePush(1200);
       saveSchedulerState(SYN_STORAGE_KEY, synState);
-    if (syncManager) syncManager.schedulePush(1200);
+      saveSchedulerState(PRED_STORAGE_KEY, predState);
+      saveSchedulerState(TRANS_STORAGE_KEY, transState);
+      if (syncManager) syncManager.schedulePush(1200);
       updateVocabProgressUI();
       updateSynProgressUI();
+      updatePredProgressUI();
+      updateTransProgressUI();
       const nextW = pickNextItem(vocabState, decks[prefs.deck], prefs.deck, null);
       if (nextW) showWord(nextW.id, { animate: true });
       const nextS = pickNextItem(synState, synDecks[prefs.synCat], prefs.synCat, null);
       if (nextS) showSynGroup(nextS.id, { animate: true });
+      const nextP = pickNextItem(predState, getActivePredList(), prefs.predCat, null);
+      if (nextP) showPredItem(nextP.id, { animate: true });
+      const nextT = pickNextItem(transState, transDecks[prefs.transCat] || transDecks.all, prefs.transCat, null);
+      if (nextT) showTransItem(nextT.id, { animate: true });
       if (prefs.synView === "table") renderSynTable();
+      if (prefs.predView === "table") renderPredTable();
+      if (prefs.transView === "table") renderTransTable();
       closeSettingsDrawer();
       showToast("已清空全部学习进度");
     });
@@ -1514,14 +2509,25 @@
     renderDeckCounts();
     if (!decks[prefs.deck] || decks[prefs.deck].length === 0) prefs.deck = "ultra";
     if (!synDecks[prefs.synCat]) prefs.synCat = "all";
+    if (!predDecks[prefs.predCat]) prefs.predCat = "all";
+    if (!transDecks[prefs.transCat]) prefs.transCat = "all";
 
     els.synCatSelect.value = prefs.synCat;
     els.synDirectionSelect.value = prefs.synDirection || "zh2en";
     els.optSynMask.checked = !!prefs.synMask;
 
+    els.predCatSelect.value = prefs.predCat;
+    els.predScopeSelect.value = prefs.predScope || "all";
+    els.optPredMask.checked = !!prefs.predMask;
+
+    els.transCatSelect.value = prefs.transCat;
+    els.optTransMask.checked = !!prefs.transMask;
+
     renderDeckTabs();
     updateVocabProgressUI();
     updateSynProgressUI();
+    updatePredProgressUI();
+    updateTransProgressUI();
     bindEvents();
 
     if (RAW_VOCAB.length > 0) {
@@ -1535,6 +2541,15 @@
     if (RAW_SYNONYMS.length > 0) {
       const firstSyn = pickNextItem(synState, synDecks[prefs.synCat], prefs.synCat, null);
       if (firstSyn) showSynGroup(firstSyn.id, { animate: false });
+    }
+
+    if (RAW_PREDICTIONS.length > 0) {
+      const firstPred = pickNextItem(predState, getActivePredList(), prefs.predCat, null);
+      if (firstPred) showPredItem(firstPred.id, { animate: false });
+    }
+    if (transDecks.all.length > 0) {
+      const firstTrans = pickNextItem(transState, transDecks[prefs.transCat] || transDecks.all, prefs.transCat, null);
+      if (firstTrans) showTransItem(firstTrans.id, { animate: false });
     }
 
     switchModule(prefs.activeModule);

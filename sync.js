@@ -305,24 +305,60 @@
           const mergedSyn = mergeSchedulerState(
             localPayload.synState,
             pullRes.payload.synState,
-            ["all", "adj", "logic", "core", "verb", "writing", "reading"]
+            ["all", "top20", "exam60", "adj", "logic", "core", "verb", "writing", "reading"]
+          );
+          const predKeys = [
+            "all", "politics", "livelihood", "ai_tech", "culture", "campus",
+            "mental", "career", "economy", "green", "health", "digital", "academic"
+          ];
+          const transKeys = [
+            "all", "time_place", "action", "culture", "politics", "livelihood",
+            "economy", "ai_tech", "green", "geography", "campus", "health",
+            "digital", "career", "mental"
+          ];
+          const mergedPred = mergeSchedulerState(
+            localPayload.predState,
+            pullRes.payload.predState,
+            predKeys
+          );
+          const mergedTrans = mergeSchedulerState(
+            localPayload.transState,
+            pullRes.payload.transState,
+            transKeys
           );
           mergedPayload = {
-            version: 2,
+            version: 3,
             updatedAt: Date.now(),
             vocabState: mergedVocab,
             synState: mergedSyn,
+            predState: mergedPred,
+            transState: mergedTrans,
           };
 
-          const localStr = JSON.stringify({ v: localPayload.vocabState, s: localPayload.synState });
-          const mergedStr = JSON.stringify({ v: mergedVocab, s: mergedSyn });
+          const localStr = JSON.stringify({
+            v: localPayload.vocabState,
+            s: localPayload.synState,
+            p: localPayload.predState,
+            t: localPayload.transState,
+          });
+          const mergedStr = JSON.stringify({
+            v: mergedVocab,
+            s: mergedSyn,
+            p: mergedPred,
+            t: mergedTrans,
+          });
           if (localStr !== mergedStr) {
             remoteChangedLocal = true;
             hooks.applyMergedPayload(mergedPayload);
           }
 
           // 若云端内容和合并后不同（或强制推送），则写回云端
-          const remoteStr = JSON.stringify({ v: pullRes.payload.vocabState, s: pullRes.payload.synState });
+          const remoteStr = JSON.stringify({
+            v: pullRes.payload.vocabState,
+            s: pullRes.payload.synState,
+            p: pullRes.payload.predState,
+            t: pullRes.payload.transState,
+          });
           if (forcePush || remoteStr !== mergedStr) {
             const pushRes = await pushGist(config.token, config.gistId, mergedPayload);
             config.etag = pushRes.etag || "";
